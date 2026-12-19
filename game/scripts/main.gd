@@ -50,6 +50,12 @@ var _in_car := false
 var _fps_time := 0.0
 var _fps_frames := 0
 
+# Phase 2.1 — Camera-Lookahead: Kamera führt in Fahrtrichtung.
+const CAM_LOOKAHEAD := 0.35    # Sekunden Vorlauf (velocity-basiert)
+const CAM_LOOKAHEAD_MAX := 170.0  # px-Cap
+const CAM_LOOKAHEAD_SMOOTH := 4.0  # Interpolations-Rate
+var _cam_look := Vector2.ZERO
+
 # Test-Zustand (frame-basiert, Headless-sicher).
 var _test_mode := ""
 var _test_phase := 0
@@ -79,6 +85,10 @@ func _ready() -> void:
 		_test_mode = "car"
 		_test_car_pos_start = car.position
 		car.throttle = 1.0
+		active_object = car  # Kamera folgt dem Auto (Fahrtest/Speed-Shot).
+		player.visible = false
+		if OS.get_environment("QTA_DEBUG_SHOT") == "1":
+			get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 	elif OS.get_environment("QTA_TEST") == "1":
 		_test_mode = "player"
 		player.position = Vector2(130.0, 0.0)
@@ -205,7 +215,13 @@ func _update_camera(delta: float) -> void:
 	if shake > 0.0:
 		shake = max(0.0, shake - delta)
 		off = Vector2(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0)) * (shake / 0.5)
-	camera.position = active_object.position + off
+	# Lookahead: Vorlauf in Richtung der aktuellen Velocity, sanft
+	# interpoliert (exponentielle Annäherung), gecappt.
+	var vel: Vector2 = active_object.velocity if active_object is CharacterBody2D else Vector2.ZERO
+	var look_target := vel * CAM_LOOKAHEAD
+	look_target = look_target.limit_length(CAM_LOOKAHEAD_MAX)
+	_cam_look = _cam_look.lerp(look_target, min(delta * CAM_LOOKAHEAD_SMOOTH, 1.0))
+	camera.position = active_object.position + off + _cam_look
 	if flash.modulate.a > 0.0:
 		flash.modulate.a = max(0.0, flash.modulate.a - delta * 1.5)
 
