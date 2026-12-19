@@ -14,6 +14,10 @@ var car: CharacterBody2D
 var city: Node2D
 var minimap_layer: CanvasLayer
 var minimap: Node2D
+var traffic_cars: Array = []
+var peds: Array = []
+var _traffic_starts: Array = []
+var _ped_starts: Array = []
 
 var active_object: Node2D
 var _in_car := false
@@ -39,6 +43,7 @@ func _ready() -> void:
 	_build_camera_and_label()
 	_build_minimap()
 	_create_car()
+	_spawn_traffic_and_peds()
 	minimap.player = player
 	minimap.car = car
 	active_object = player
@@ -52,6 +57,12 @@ func _ready() -> void:
 		player.position = Vector2(130.0, 0.0)
 		player.velocity = Vector2(0.0, PLAYER_SPEED)
 		car.position = Vector2(650.0, 0.0)  # außer Path
+	elif OS.get_environment("QTA_TRAFFICTEST") == "1":
+		_test_mode = "traffic"
+		for c in traffic_cars:
+			_traffic_starts.append(c.position)
+		for p in peds:
+			_ped_starts.append(p.position)
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 
@@ -129,6 +140,9 @@ func _physics_process(_delta: float) -> void:
 		"car":
 			_car_test_tick()
 			return
+		"traffic":
+			_traffic_test_tick()
+			return
 
 	if _in_car:
 		car.throttle = (
@@ -197,6 +211,48 @@ func _car_test_tick() -> void:
 			" result=", result
 		)
 		get_tree().quit()
+
+
+func _spawn_traffic_and_peds() -> void:
+	var traffic_specs := [
+		[Vector2(260.0, 0.0), Vector2.RIGHT],
+		[Vector2(780.0, 0.0), Vector2.LEFT],
+		[Vector2(520.0, 260.0), Vector2.DOWN],
+		[Vector2(260.0, 780.0), Vector2.UP],
+	]
+	for spec in traffic_specs:
+		var c := CharacterBody2D.new()
+		c.set_script(load("res://scripts/traffic.gd"))
+		c.position = spec[0]
+		c.dir = spec[1]
+		add_child(c)
+		traffic_cars.append(c)
+	for i in range(10):
+		var p := Node2D.new()
+		p.set_script(load("res://scripts/pedestrian.gd"))
+		p.position = Vector2(randf_range(-900.0, 900.0), randf_range(-900.0, 900.0))
+		add_child(p)
+		peds.append(p)
+
+
+func _traffic_test_tick() -> void:
+	_test_frames += 1
+	if _test_frames < 120:
+		return
+	var ok := true
+	for i in traffic_cars.size():
+		var d: float = traffic_cars[i].position.distance_to(_traffic_starts[i])
+		print("CAR[", i, "] moved=", d)
+		if d < 20.0:
+			ok = false
+	for i in peds.size():
+		var d: float = peds[i].position.distance_to(_ped_starts[i])
+		print("PED[", i, "] moved=", d)
+		if d < 5.0:
+			ok = false
+	var result := "PASS" if ok else "FAIL"
+	print("TRAFFICTEST: cars=", traffic_cars.size(), " peds=", peds.size(), " result=", result)
+	get_tree().quit()
 
 
 func _finish_player_test() -> void:

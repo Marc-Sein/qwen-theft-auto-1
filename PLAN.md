@@ -135,10 +135,15 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
   qwen2.5-coder Single-Shot: Draft mit Bugs (Asphalt nicht zentriert, `extents`-Property,
   Visual-Offset, undefinierte Konstanten) → vom Architekten gefixt/übernommen.
 
-### Phase 4 — Traffic & Fußgänger *(mittel)*
-- Traffic-AI: KI-Autos folgen Straßen, stoppen an Kollisionen.
-- Fußgänger: random walk, ausweichen.
-- **Done wenn:** Straße lebt, Stadt wirkt bewohnt.
+### Phase 4 — Traffic & Fußgänger *(mittel)* — ✅ DONE (2026-12-19)
+- Traffic-AI: KI-Autos folgen Straßen, stoppen an Kollisionen. ✅
+  (traffic.gd: achsenparallel, Raycast-Stop vor Hindernissen, an Kreuzungen Richtungswechsel.)
+- Fußgänger: random walk, ausweichen. ✅ (pedestrian.gd: 8-Richtungen, Prall an Gebäuden/Kante,
+  Escape-Logik damit Inside-Spawns nicht festfrieren.)
+- **Done wenn:** Straße lebt, Stadt wirkt bewohnt. ✅
+  Verifikation: Headless Exit 0; QTA_TEST/QTA_CARTEST/QTA_TRAFFICTEST alle PASS
+  (4 Autos 238px bewegt, 10 Fußgänger laufen); Screenshot zeigt lebende Stadt.
+  qwen2.5-coder Single-Shot: nur 1 von 2 Dateien, Bugs → Architekt komplett neu geschrieben.
 
 ### Phase 5 — Chaos-Systeme: Polizei + Wanted *(mittel, der "GTA-Teil")*
 - Verbrechen (Auto klauen,RAM-Bumpler, etc.) → **Wanted-Level** steigt.
