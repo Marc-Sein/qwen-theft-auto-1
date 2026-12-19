@@ -57,11 +57,12 @@ Zwei-Rollen-Setup, das den 12h-Claude-Ansatz nachbaut:
   Läuft/rendert, liefert Ergebnis zurück.
   - Installiert & getestet: GDScript-Testgeneration OK (~130 Tokens/s auf der
     3090), belegt ~5 GB VRAM → passt in die ~7,3 GB frei.
-  - Verifiziert (2026-12-19): Das Modell ist NICHT als Strata-Subagent-Route
-    eingetragen. Zwei Wege: (a) mArcsein trägt qwen2.5-coder:7b unter "Models"
-    ein (sauberster Weg für echte Subagent-Tasks), oder (b) ich steuere es direkt
-    über die Ollama-API aus PowerShell (funktioniert, getestet).
-    Fallback-Route: qwen3.5:4b (als Subagent-Route vorhanden).
+  - Verifiziert (2026-12-19): mArcsein hat qwen2.5-coder + qwen3 unter der
+    Ollama-Route eingetragen (Bildbearbeitung bei beiden aus). Die Route ist
+    sichtbar, aber der Subagent-Start scheitert mit "not allowed for this
+    Session" — die Freigabeliste dieser Session wurde vor dem Eintragen gezogen.
+    Lösung: Session neu starten. Bis dahin: direkter Ollama-API-Call (getestet)
+    oder die qwen3.5:4b-Route (Subagent-Start funktioniert).
   - Modell-Entscheidungs-Begründung: qwen2.5-coder:7b ist code-spezialisiert und
     passt mit Reserve in die freien VRAM; qwen2.5-coder:14b (~9 GB) und qwen3:8b
     würden zu knapp werden, qwen3:4b ist für Code zu schwach.
@@ -135,9 +136,9 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 1. ~~Engine-Entscheidung~~ → **Gelöst: Godot 4.8 (Desktop, keine Web-App).** ✓
 2. **Stadt-Größe** — Wie groß soll die Karte sein? (je größer, desto mehr AI-Fleiß.) ❓
 3. **Assets** — prozedural/gezeichnet (schlicht, schnell) oder echte Sprites/Modelle? ❓
-4. ~~Helfer-Coder-Verfügbarkeit~~ → **Modell installiert & getestet** (qwen2.5-coder:7b).
-   Offen: Es ist NICHT als Strata-Subagent-Route eingetragen. Entweder mArcsein trägt
-   es unter "Models" ein, ODER ich steuere es direkt über die Ollama-API (getestet). ⚠️
+4. ~~Helfer-Coder-Verfügbarkeit~~ → **Modell installiert & als Ollama-Route eingetragen.**
+   Offen: Session-Route-Freigabe greift nicht ("not allowed for this Session") —
+   Session neu starten, oder bis dahin Ollama-API direkt nutzen / qwen3.5:4b-Route. ⚠️
 5. **Scope-Creep** — GTA 1 hat 8 Jobs + Radio + komplette Karte. Wir bauen bewusst
    nur den **Action/Chaos-Kern**, nicht das komplette Spiel. ✓ (bewusste Entscheidung)
 6. **Gamefeel** — Fahren muss sich gut anfühlen; das ist Iterationssache, kein Einmal-Hack.
