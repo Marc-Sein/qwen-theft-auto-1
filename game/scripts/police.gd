@@ -3,7 +3,7 @@ extends CharacterBody2D
 ## schießt ab wanted>=2. Sirene blinkt.
 
 const SPEED := 260.0
-const CHASE_RANGE := 900.0
+const CHASE_RANGE := 1200.0
 const SHOOT_RANGE := 500.0
 
 var target: Node2D

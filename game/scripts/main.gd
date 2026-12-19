@@ -34,6 +34,13 @@ var weapon := 0
 var facing := Vector2.RIGHT
 var pickups: Array = []
 var _test_hp_ok := false
+var _test_score_ok := false
+
+# Phase 7 — Score, Objectives, Game-Over.
+var score := 0
+var game_over := false
+var objectives: Array = []
+var game_over_label: Label
 
 var active_object: Node2D
 var _in_car := false
@@ -61,6 +68,7 @@ func _ready() -> void:
 	_create_car()
 	_spawn_traffic_and_peds()
 	_build_pickups()
+	_spawn_objective()
 	minimap.player = player
 	minimap.car = car
 	active_object = player
@@ -95,6 +103,12 @@ func _ready() -> void:
 		add_child(c)
 		_police.append(c)
 		_spawn_pickup("health", Vector2.ZERO, true)
+	elif OS.get_environment("QTA_SCORTEST") == "1":
+		_test_mode = "score"
+		_in_car = true
+		player.position = car.position
+		player.visible = false
+		active_object = car
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 
@@ -141,6 +155,11 @@ func _build_camera_and_label() -> void:
 	debug_label.name = "DebugLabel"
 	debug_label.position = Vector2(8, 8)
 	add_child(debug_label)
+	game_over_label = Label.new()
+	game_over_label.name = "GameOverLabel"
+	game_over_label.text = "GAME OVER — R = Neustart"
+	game_over_label.visible = false
+	add_child(game_over_label)
 
 
 func _create_car() -> void:
@@ -162,6 +181,7 @@ func _process(delta: float) -> void:
 	_update_wanted(delta)
 	_update_bullets(delta)
 	_update_pickups()
+	_update_objectives()
 
 
 func _physics_process(_delta: float) -> void:
@@ -184,6 +204,12 @@ func _physics_process(_delta: float) -> void:
 		"shoot":
 			_shoot_test_tick()
 			return
+		"score":
+			_score_test_tick()
+			return
+
+	if game_over:
+		return
 
 	if _in_car:
 		car.throttle = (
@@ -216,6 +242,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_tree().quit()
 			KEY_SPACE:
 				_player_shoot()
+			KEY_R:
+				if game_over:
+					get_tree().reload_current_scene()
 
 
 func _toggle_car() -> void:
@@ -319,7 +348,7 @@ func _update_fps(delta: float) -> void:
 		var stars := ""
 		for i in range(wanted):
 			stars += "★"
-		debug_label.text = "FPS: %d  WANTED: %s  HP: %d%s" % [_fps_frames, stars, int(health), "  ARMED" if weapon > 0 else ""]
+		debug_label.text = "FPS: %d  WANTED: %s  HP: %d  SCORE: %d%s" % [_fps_frames, stars, int(health), score, "  ARMED" if weapon > 0 else ""]
 		_fps_time = 0.0
 		_fps_frames = 0
 
@@ -333,6 +362,8 @@ func _update_wanted(delta: float) -> void:
 			if not p.get_meta("hit", false) and active_object.position.distance_to(p.position) < 20.0:
 				p.set_meta("hit", true)
 				p.visible = false
+				score += 10
+				print("HIT score=", score, " frame=", _test_frames)
 				_add_wanted(1)
 
 	# Verbrechen: Polizei rammen.
@@ -386,6 +417,7 @@ func _update_bullets(delta: float) -> void:
 				if c.position.distance_to(b.position) < 20.0:
 					c.hp -= 25.0
 					if c.hp <= 0.0:
+						score += 50
 						_police.erase(c)
 						c.queue_free()
 					b.queue_free()
@@ -393,6 +425,8 @@ func _update_bullets(delta: float) -> void:
 		else:
 			if active_object.position.distance_to(b.position) < 16.0:
 				health = max(0.0, health - 5.0)
+				if health <= 0.0 and not game_over:
+					_game_over()
 				b.queue_free()
 
 
@@ -464,6 +498,75 @@ func _update_pickups() -> void:
 			p.queue_free()
 
 
+func _spawn_objective() -> void:
+	if objectives.size() >= 3:
+		return
+	var o := Node2D.new()
+	o.name = "Objective"
+	var vis := ColorRect.new()
+	vis.size = Vector2(28, 28)
+	vis.position = Vector2(-14, -14)
+	vis.color = Color("#ffdd44")
+	vis.modulate.a = 0.8
+	o.add_child(vis)
+	var pos := Vector2.ZERO
+	for tries in range(20):
+		pos = Vector2((randi() % 9 - 4) * 260.0, (randi() % 9 - 4) * 260.0)
+		if pos.distance_to(player.position) > 300.0:
+			break
+	o.position = pos
+	add_child(o)
+	objectives.append(o)
+
+
+func _update_objectives() -> void:
+	if game_over or objectives.is_empty():
+		return
+	var o: Node2D = objectives[0]
+	if active_object.position.distance_to(o.position) < 30.0:
+		score += 25
+		objectives.pop_front()
+		o.queue_free()
+		if objectives.is_empty():
+			print("ALL OBJECTIVES DONE, score=", score)
+		_spawn_objective()
+
+
+func _game_over() -> void:
+	game_over = true
+	print("GAME OVER, score=", score)
+	game_over_label.visible = true
+	if _in_car:
+		car.throttle = 0.0
+		car.steer = 0.0
+	player.velocity = Vector2.ZERO
+
+
+func _score_test_tick() -> void:
+	_test_frames += 1
+	if _test_frames == 10:
+		var p: Node2D = peds[0]
+		p.position = car.position
+	elif _test_frames == 40:
+		_test_score_ok = score >= 10
+		health = 5.0
+		var b := Node2D.new()
+		b.position = active_object.position + Vector2(100.0, 0.0)
+		var vb := ColorRect.new()
+		vb.size = Vector2(6, 6)
+		vb.position = Vector2(-3, -3)
+		vb.color = Color("#ffffaa")
+		b.add_child(vb)
+		b.set_meta("dir", Vector2.LEFT)
+		b.set_meta("t", 0.0)
+		b.add_to_group("bullets")
+		get_tree().root.add_child(b)
+	elif _test_frames >= 90:
+		var result := "PASS" if (_test_score_ok and game_over) else "FAIL"
+		print("SCORTEST: score_ok=", _test_score_ok, " game_over=", game_over, " result=", result)
+		get_tree().quit()
+
+
 func _shoot_test_tick() -> void:
 	_test_frames += 1
 	if _test_frames % 10 == 0:
@@ -493,7 +596,8 @@ func _spawn_police_for_wanted() -> void:
 		var pos := Vector2.ZERO
 		for tries in range(20):
 			pos = Vector2((randi() % 9 - 4) * 260.0, (randi() % 9 - 4) * 260.0)
-			if pos.distance_to(player.position) > 400.0:
+			var d := pos.distance_to(player.position)
+			if d > 400.0 and d < 800.0:
 				break
 		c.position = pos
 		c.add_to_group("police")
