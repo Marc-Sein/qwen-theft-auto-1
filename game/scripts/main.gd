@@ -19,6 +19,16 @@ var peds: Array = []
 var _traffic_starts: Array = []
 var _ped_starts: Array = []
 
+# Phase 5 — Wanted-System.
+var wanted := 0
+var health := 100.0
+var _police: Array = []
+var _bust_t := 0.0
+var _wanted_decay_t := 0.0
+var _ram_cd := 0.0
+var _test_chase_d0 := 0.0
+var _test_chase_d1 := 0.0
+
 var active_object: Node2D
 var _in_car := false
 
@@ -63,6 +73,10 @@ func _ready() -> void:
 			_traffic_starts.append(c.position)
 		for p in peds:
 			_ped_starts.append(p.position)
+	elif OS.get_environment("QTA_WANTEDTEST") == "1":
+		_test_mode = "wanted"
+		wanted = 2
+		_spawn_police_for_wanted()
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 
@@ -127,6 +141,8 @@ func _create_car() -> void:
 func _process(delta: float) -> void:
 	camera.position = active_object.position
 	_update_fps(delta)
+	_update_wanted(delta)
+	_update_bullets(delta)
 
 
 func _physics_process(_delta: float) -> void:
@@ -142,6 +158,9 @@ func _physics_process(_delta: float) -> void:
 			return
 		"traffic":
 			_traffic_test_tick()
+			return
+		"wanted":
+			_wanted_test_tick()
 			return
 
 	if _in_car:
@@ -184,6 +203,8 @@ func _toggle_car() -> void:
 		_in_car = true
 		player.visible = false
 		active_object = car
+		if car.is_in_group("traffic"):
+			_add_wanted(1)  # Verbrechen: Auto geklaut.
 
 
 func _car_test_tick() -> void:
@@ -225,6 +246,7 @@ func _spawn_traffic_and_peds() -> void:
 		c.set_script(load("res://scripts/traffic.gd"))
 		c.position = spec[0]
 		c.dir = spec[1]
+		c.add_to_group("traffic")
 		add_child(c)
 		traffic_cars.append(c)
 	for i in range(10):
@@ -267,9 +289,137 @@ func _update_fps(delta: float) -> void:
 	_fps_time += delta
 	_fps_frames += 1
 	if _fps_time >= 1.0:
-		debug_label.text = "FPS: %d" % _fps_frames
+		var stars := ""
+		for i in range(wanted):
+			stars += "★"
+		debug_label.text = "FPS: %d  WANTED: %s  HP: %d" % [_fps_frames, stars, int(health)]
 		_fps_time = 0.0
 		_fps_frames = 0
+
+
+func _update_wanted(delta: float) -> void:
+	_ram_cd -= delta
+
+	# Verbrechen: Fußgänger überfahren.
+	if _in_car:
+		for p in peds:
+			if not p.get_meta("hit", false) and active_object.position.distance_to(p.position) < 20.0:
+				p.set_meta("hit", true)
+				p.visible = false
+				_add_wanted(1)
+
+	# Verbrechen: Polizei rammen.
+	if _in_car:
+		for c in _police:
+			if active_object.position.distance_to(c.position) < 34.0 and _ram_cd <= 0.0:
+				_ram_cd = 1.0
+				_add_wanted(1)
+
+	# Bust-Check: Polizei >1s nah an aktivem Objekt.
+	var closest := false
+	for c in _police:
+		if active_object.position.distance_to(c.position) < 26.0:
+			closest = true
+	if closest:
+		_bust_t += delta
+		if _bust_t > 1.0:
+			_bust()
+	else:
+		_bust_t = 0.0
+
+	# Decay: wenn keine Polizei in 600px → nach 8s ein Stern weniger.
+	var any_near := false
+	for c in _police:
+		if active_object.position.distance_to(c.position) < 600.0:
+			any_near = true
+	if any_near:
+		_wanted_decay_t = 0.0
+	else:
+		_wanted_decay_t += delta
+		if _wanted_decay_t > 8.0:
+			_wanted_decay_t = 0.0
+			if wanted > 0:
+				wanted -= 1
+				_despawn_police()
+
+
+func _update_bullets(delta: float) -> void:
+	for b in get_tree().get_nodes_in_group("bullets"):
+		var dir: Vector2 = b.get_meta("dir")
+		b.position += dir * 400.0 * delta
+		var t: float = b.get_meta("t") + delta
+		b.set_meta("t", t)
+		if t > 2.0:
+			b.queue_free()
+			continue
+		if active_object.position.distance_to(b.position) < 16.0:
+			health = max(0.0, health - 5.0)
+			b.queue_free()
+
+
+func _add_wanted(n: int) -> void:
+	wanted = clampi(wanted + n, 0, 5)
+	_wanted_decay_t = 0.0
+	_despawn_police()
+	_spawn_police_for_wanted()
+
+
+func _spawn_police_for_wanted() -> void:
+	for i in range(wanted):
+		var c := CharacterBody2D.new()
+		c.set_script(load("res://scripts/police.gd"))
+		c.target = player
+		c.wanted = wanted
+		var pos := Vector2.ZERO
+		for tries in range(20):
+			pos = Vector2((randi() % 9 - 4) * 260.0, (randi() % 9 - 4) * 260.0)
+			if pos.distance_to(player.position) > 400.0:
+				break
+		c.position = pos
+		c.add_to_group("police")
+		add_child(c)
+		_police.append(c)
+
+
+func _despawn_police() -> void:
+	for c in _police:
+		c.queue_free()
+	_police.clear()
+
+
+func _bust() -> void:
+	print("BUSTED: wanted=", wanted)
+	wanted = 0
+	health = 100.0
+	_bust_t = 0.0
+	_wanted_decay_t = 0.0
+	_despawn_police()
+	if _in_car:
+		_in_car = false
+		player.visible = true
+		car.throttle = 0.0
+		car.steer = 0.0
+	player.position = Vector2(0.0, 0.0)
+	active_object = player
+
+
+func _wanted_test_tick() -> void:
+	_test_frames += 1
+	if _test_frames == 60:
+		var c: CharacterBody2D = _police[0]
+		_test_chase_d0 = c.position.distance_to(player.position)
+	elif _test_frames == 130:
+		var c: CharacterBody2D = _police[0]
+		_test_chase_d1 = c.position.distance_to(player.position)
+	elif _test_frames == 140:
+		for c in _police:
+			c.position = player.position + Vector2(10.0, 0.0)
+	elif _test_frames >= 220:
+		var chased_ok: bool = _test_chase_d1 < _test_chase_d0
+		var busted_ok: bool = wanted == 0 and player.position == Vector2(0.0, 0.0)
+		var result := "PASS" if (chased_ok and busted_ok) else "FAIL"
+		print("WANTEDTEST: chase d0=", _test_chase_d0, " d1=", _test_chase_d1, " busted=", busted_ok, " result=", result)
+		get_tree().quit()
 
 
 func _auto_screenshot_and_quit() -> void:

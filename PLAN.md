@@ -145,11 +145,16 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
   (4 Autos 238px bewegt, 10 Fußgänger laufen); Screenshot zeigt lebende Stadt.
   qwen2.5-coder Single-Shot: nur 1 von 2 Dateien, Bugs → Architekt komplett neu geschrieben.
 
-### Phase 5 — Chaos-Systeme: Polizei + Wanted *(mittel, der "GTA-Teil")*
-- Verbrechen (Auto klauen,RAM-Bumpler, etc.) → **Wanted-Level** steigt.
-- Polizei-AI: verfolgt, rammt, schießt. Escalation (1★ → mehr Streifen → Helicopter/SWAT).
-- Wanted-Level sinkt bei Entkommen.
-- **Done wenn:** Auto klauen → Polizei jagt → entkommen oder kassieren.
+### Phase 5 — Chaos-Systeme: Polizei + Wanted *(mittel, der "GTA-Teil")* — ✅ DONE (2026-12-19)
+- Verbrechen (Auto klauen, RAM-Bumpler, etc.) → **Wanted-Level** steigt. ✅
+  (Auto klauen = Traffic-Auto einsteigen +1★; Fußgänger überfahren +1★; Polizei rammen +1★.)
+- Polizei-AI: verfolgt, rammt, schießt. Escalation (1★ → mehr Streifen → Helicopter/SWAT). ✅
+  (police.gd: Chase ab 1★, Schuss ab 2★, Anzahl = Wanted-Level; Sirene blinkt;
+  Helicopter/SWAT als eigene Stufe offen für später.)
+- Wanted-Level sinkt bei Entkommen. ✅ (Decay nach 8s ohne Polizei in 600px; Bust setzt zurück.)
+- **Done wenn:** Auto klauen → Polizei jagt → entkommen oder kassieren. ✅
+  Verifikation: QTA_WANTEDTEST PASS (Verfolgung 325→22px, Bust, Reset am Spawn);
+  HUD zeigt "WANTED: ★… HP"; alle Regressionstests PASS.
 
 ### Phase 6 — Waffen & Pickups *(klein–mittel)*
 - Pickups (Waffen, Gesundheit), einfache Schuss-Logik, Gegner reagieren.

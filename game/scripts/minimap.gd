@@ -37,3 +37,5 @@ func _draw() -> void:
 		draw_circle(center, 3.0, Color("#00ff00"))
 	if car != null:
 		draw_circle((car.position - focus) * SCALE + center, 3.0, Color("#ff0000"))
+	for c in get_tree().get_nodes_in_group("police"):
+		draw_circle((c.position - focus) * SCALE + center, 3.0, Color("#ffffff"))
