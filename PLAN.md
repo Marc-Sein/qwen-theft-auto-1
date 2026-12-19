@@ -21,36 +21,50 @@ Polizei + Wanted). Nicht als 1:1-Klon mit allen 8 Jobs und kompletter Karte.
 
 ---
 
-## 1. Engine-Entscheidung (wichtigste Vorentscheidung)
+## 1. Engine-Entscheidung — FINAL: Godot 4.8 (Desktop, keine Web-App)
 
-**Empfehlung: Web — HTML5 Canvas + TypeScript (mit Vite).**
+**Entschieden: Godot 4.8-stable (mono, win64) mit GDScript.** Keine Web-App.
 
 Gründe:
-- Läuft im Browser → **kein Install**, sofort testbar & in Strata vorzuschauen.
-- Top-Down 2D ist genau der Stil von GTA 1 → Canvas reicht völlig.
-- Schnell iterierbar: Code ändern → Seite neu laden → sehen. Ideal für den
-  Helfer-Coder-Loop (schreiben → laufen → Screenshot → fixen).
-- Git-freundlich, keine Binär-Assets nötig (alles prozedural/gezeichnet).
+- **Native Desktop-App**, exportierbar als .exe — keine Browser-Abhängigkeit.
+- Godot 4 hat echte 2D-Beleuchtung, Normal-Maps, Shader & Partikel → sieht
+  nicht nach Placeholder-Boxen aus (Anforderung: "grafisch nicht nach Müll").
+- GDScript ist LLM-freundlich und einfach zu generieren/zu reviewen.
+- Verifikation ohne Web: Spiel im Fenster starten + Debug-Screenshot-Taste
+  (speichert PNG, wird gelesen); `--headless` für Parse-/Smoke-Tests.
+- installiert unter `tools/godot/` (Version 4.8.stable.mono.official verifiziert).
 
-Alternativen (falls gewünscht):
-- **Godot 4 (GDScript)** — besser für späteres "echtes" Spiel / Export als .exe.
-- **Pygame (Python)** — am schnellsten zum Prototypen, aber schlechter zu warten.
+Warum nicht Web/Canvas: User-Wunsch nach nativer App + Godot kann mehr
+(Beleuchtung/Export). Warum nicht Pygame: schwächere Grafik-Pipeline, mehr Handarbeit.
 
-→ **Offener Punkt:** Soll es Web (Browser) oder Desktop (Godot/Python) sein?
-Die Antwort ändert den ganzen Unterbau.
+**Art-Direction (gegen "Müll-Grafik"):**
+- Konsistenter Stil: sauberes Pixel-Art ODER flache Vektor-Optik, eine feste
+  Farbpalette (Nachts-Stimmung passt zum GTA-Vibe).
+- Godot-2D-Lights + Schatten für Atmosphäre, keine nackten Rechtecke.
+- Sprites prozedural generierbar (Godot Image-API) → keine Asset-Downloads nötig.
 
 ---
 
-## 2. Arbeitsmodell: Qwen4 (Architekt) + Qwen3 (Helfer-Coder)
+## 2. Arbeitsmodell: Qwen4 (Architekt) + qwen2.5-coder:7b (Helfer-Coder)
 
 Zwei-Rollen-Setup, das den 12h-Claude-Ansatz nachbaut:
 
 - **Qwen4 (ich) = Architekt & Reviewer.**
   Zerlegt jede Phase in kleine, klar abgegrenzte Tasks. Schreibt die Task-Specs.
   Reviewt den Code des Helfers, hält den Plan & die Constraints. Testet/verifiziert.
-- **Qwen3 (Helfer-Coder) = Implementierer.**
+- **Helfer-Coder = qwen2.5-coder:7b (Ollama, lokal) = Implementierer.**
   Bekimmt **genau einen** Task mit klarem Definition-of-Done. Schreibt Code.
   Läuft/rendert, liefert Ergebnis zurück.
+  - Installiert & getestet: GDScript-Testgeneration OK (~130 Tokens/s auf der
+    3090), belegt ~5 GB VRAM → passt in die ~7,3 GB frei.
+  - Verifiziert (2026-12-19): Das Modell ist NICHT als Strata-Subagent-Route
+    eingetragen. Zwei Wege: (a) mArcsein trägt qwen2.5-coder:7b unter "Models"
+    ein (sauberster Weg für echte Subagent-Tasks), oder (b) ich steuere es direkt
+    über die Ollama-API aus PowerShell (funktioniert, getestet).
+    Fallback-Route: qwen3.5:4b (als Subagent-Route vorhanden).
+  - Modell-Entscheidungs-Begründung: qwen2.5-coder:7b ist code-spezialisiert und
+    passt mit Reserve in die freien VRAM; qwen2.5-coder:14b (~9 GB) und qwen3:8b
+    würden zu knapp werden, qwen3:4b ist für Code zu schwach.
 
 Der Loop pro Task:
 ```
@@ -68,9 +82,11 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 ## 3. Phasen & Etappen
 
 ### Phase 0 — Setup & Skeleton *(klein, ~1 Iteration)*
-- Projekt-Grundgerüst (Vite + TS oder Godot-Projekt), Dev-Server läuft.
-- Canvas/Viewport, Game-Loop (requestAnimationFrame / Engine-Tick), fester Framepacing.
+- Godot-Projekt-Grundgerüst (project.godot, Hauptszene), im Fenster startbar.
+- Game-Loop via `_process`/`_physics_process`, fester Framepacing-Check.
 - Kamera, die einem Spieler folgt.
+- Verifikation: `--headless` Parse-Check + Fenster-Start + Debug-Screenshot.
+- Subagent-Route des Helfer-Coders hier verifizieren (Fallback s. Abschnitt 2).
 - **Done wenn:** leere Szene mit follow-camera sichtbar ist.
 
 ### Phase 1 — Spieler zu Fuß *(klein–mittel)*
@@ -116,11 +132,12 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 
 ## 4. Risiken / offene Punkte (echte Zweifel)
 
-1. **Engine-Entscheidung fehlt** — Web vs. Godot/Python. Beeinflusst alles. ❓
+1. ~~Engine-Entscheidung~~ → **Gelöst: Godot 4.8 (Desktop, keine Web-App).** ✓
 2. **Stadt-Größe** — Wie groß soll die Karte sein? (je größer, desto mehr AI-Fleiß.) ❓
 3. **Assets** — prozedural/gezeichnet (schlicht, schnell) oder echte Sprites/Modelle? ❓
-4. **Qwen3-Verfügbarkeit** — Ist der Helfer-Coder als Subagent/Modell verfügbar und
-   wie genau kann ich ihn pro Task ansteuern? (Ich kann Helper-Agenten starten.) ❓
+4. ~~Helfer-Coder-Verfügbarkeit~~ → **Modell installiert & getestet** (qwen2.5-coder:7b).
+   Offen: Es ist NICHT als Strata-Subagent-Route eingetragen. Entweder mArcsein trägt
+   es unter "Models" ein, ODER ich steuere es direkt über die Ollama-API (getestet). ⚠️
 5. **Scope-Creep** — GTA 1 hat 8 Jobs + Radio + komplette Karte. Wir bauen bewusst
    nur den **Action/Chaos-Kern**, nicht das komplette Spiel. ✓ (bewusste Entscheidung)
 6. **Gamefeel** — Fahren muss sich gut anfühlen; das ist Iterationssache, kein Einmal-Hack.
@@ -129,8 +146,14 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 
 ## 5. Nächster Schritt
 
-Sobald Engine-Entscheidung (Punkt 1) steht: **Phase 0** als erster Task an den
-Helfer-Coder geben, verifizieren, dann Phase 1. Wir bauen iterativ — erst laufen,
-dann schöner, dann größer.
+Engine & Coder stehen → **Phase 0** (Godot-Projekt-Skeleton) als ersten Task an den
+Helfer-Coder (qwen2.5-coder:7b) geben, verifizieren (headless-Test + Fenster-Screenshot),
+dann Phase 1. Wir bauen iterativ — erst laufen, dann schöner, dann größer.
 
-*— Plan erstellt von Qwen4 (Architekt), Helper: Qwen3.*
+### Hardware-/Stack-Fakten (Stand 2026-12-19)
+- GPU: RTX 3090 (24 GB), ~7,3 GB frei (Rest von strata-local belegt).
+- Engine: Godot 4.8-stable mono win64 → `tools/godot/` ✓ installiert & verifiziert.
+- Helfer-Coder: qwen2.5-coder:7b (Ollama) ✓ installiert, Testgeneration OK.
+- Fallback-Coder: qwen3.5:4b (Ollama, Strata-Route vorhanden).
+
+*— Plan erstellt von Qwen4 (Architekt); Helper-Stack: qwen2.5-coder:7b + Godot 4.8.*
