@@ -124,11 +124,16 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
   (num_ctx=256k helpft nicht im Subagent-Harness) — Fixes vom Architekten.
   Gamefeel-Feintuning folgt in Phase 3+, Iterationssache.
 
-### Phase 3 — Stadt *(mittel, viel Fleißarbeit)*
-- Stadt-Generator oder handgebaute Karte: Straßen-Grid, Blöcke, Gebäude, Gehsteige.
-- Kollisions-Map (was ist befahrbar, was nicht).
-- Mini-Map / HUD.
-- **Done wenn:** man kann durch eine erkennbare Stadt fahren.
+### Phase 3 — Stadt *(mittel, viel Fleißarbeit)* — ✅ DONE (2026-12-19)
+- Stadt-Generator oder handgebaute Karte: Straßen-Grid, Blöcke, Gebäude, Gehsteige. ✅
+  (city.gd: prozedural, 8x8 Blöcke, Straßenmitten bei k*260, Spawn-Kreuzung (0,0).)
+- Kollisions-Map (was ist befahrbar, was nicht). ✅ (Kollision nur auf Gebäude; Straßen frei.)
+- Mini-Map / HUD. ✅ (minimap.gd als CanvasLayer: Straßen, Blöcke, Spieler-/Auto-Punkte, FPS-HUD.)
+- **Done wenn:** man kann durch eine erkennbare Stadt fahren. ✅
+  Verifikation: Headless Exit 0; `QTA_TEST=1` → PASS (Stop bei Gebäude-Fläche y=18);
+  `QTA_CARTEST=1` → PASS; Fenster-Screenshot zeigt erkennbare Stadt + Mini-Map.
+  qwen2.5-coder Single-Shot: Draft mit Bugs (Asphalt nicht zentriert, `extents`-Property,
+  Visual-Offset, undefinierte Konstanten) → vom Architekten gefixt/übernommen.
 
 ### Phase 4 — Traffic & Fußgänger *(mittel)*
 - Traffic-AI: KI-Autos folgen Straßen, stoppen an Kollisionen.

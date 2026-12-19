@@ -11,6 +11,9 @@ var player: CharacterBody2D
 var camera: Camera2D
 var debug_label: Label
 var car: CharacterBody2D
+var city: Node2D
+var minimap_layer: CanvasLayer
+var minimap: Node2D
 
 var active_object: Node2D
 var _in_car := false
@@ -31,10 +34,13 @@ const TEST_STEER_FRAMES := 60
 
 
 func _ready() -> void:
-	_build_walls()
+	_build_city()
 	_build_player()
 	_build_camera_and_label()
+	_build_minimap()
 	_create_car()
+	minimap.player = player
+	minimap.car = car
 	active_object = player
 
 	if OS.get_environment("QTA_CARTEST") == "1":
@@ -43,33 +49,29 @@ func _ready() -> void:
 		car.throttle = 1.0
 	elif OS.get_environment("QTA_TEST") == "1":
 		_test_mode = "player"
-		car.position = Vector2(0.0, 250.0)  # außer Path, damit nur Wand getestet wird
-		player.velocity = Vector2(PLAYER_SPEED, 0.0)
+		player.position = Vector2(130.0, 0.0)
+		player.velocity = Vector2(0.0, PLAYER_SPEED)
+		car.position = Vector2(650.0, 0.0)  # außer Path
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 
 
-func _build_walls() -> void:
-	var wall_specs := [
-		[Vector2(0, -310), Vector2(840, 20)],
-		[Vector2(0, 310), Vector2(840, 20)],
-		[Vector2(-410, 0), Vector2(20, 620)],
-		[Vector2(410, 0), Vector2(20, 620)],
-	]
-	for spec in wall_specs:
-		var wall := StaticBody2D.new()
-		wall.position = spec[0]
-		var shape := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		rect.size = spec[1]
-		shape.shape = rect
-		wall.add_child(shape)
-		var vis := ColorRect.new()
-		vis.size = spec[1]
-		vis.position = -spec[1] / 2.0
-		vis.color = Color("#666666")
-		wall.add_child(vis)
-		add_child(wall)
+func _build_city() -> void:
+	city = Node2D.new()
+	city.name = "City"
+	city.set_script(load("res://scripts/city.gd"))
+	add_child(city)
+
+
+func _build_minimap() -> void:
+	minimap_layer = CanvasLayer.new()
+	minimap_layer.name = "MinimapLayer"
+	minimap = Node2D.new()
+	minimap.name = "Minimap"
+	minimap.set_script(load("res://scripts/minimap.gd"))
+	minimap.position = Vector2(1112.0, 8.0)
+	minimap_layer.add_child(minimap)
+	add_child(minimap_layer)
 
 
 func _build_player() -> void:
@@ -198,9 +200,9 @@ func _car_test_tick() -> void:
 
 
 func _finish_player_test() -> void:
-	# Rechte-Wand-Innenkante bei x=400; Spieler-Halbbreite 12 → Stop bei ~388.
-	var x := player.position.x
-	var result := "PASS" if (x > 0.0 and x < 392.0) else "FAIL"
+	# Gebäude-Block (0,0): Oberkante bei y=30; Spieler-Halbbreite 12 → Stop bei ~18.
+	var y := player.position.y
+	var result := "PASS" if (y > 10.0 and y < 25.0) else "FAIL"
 	print("TEST: player_pos=", player.position, " result=", result)
 	get_tree().quit()
 
