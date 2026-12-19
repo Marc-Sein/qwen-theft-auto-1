@@ -82,13 +82,19 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 
 ## 3. Phasen & Etappen
 
-### Phase 0 — Setup & Skeleton *(klein, ~1 Iteration)*
-- Godot-Projekt-Grundgerüst (project.godot, Hauptszene), im Fenster startbar.
-- Game-Loop via `_process`/`_physics_process`, fester Framepacing-Check.
-- Kamera, die einem Spieler folgt.
-- Verifikation: `--headless` Parse-Check + Fenster-Start + Debug-Screenshot.
-- Subagent-Route des Helfer-Coders hier verifizieren (Fallback s. Abschnitt 2).
-- **Done wenn:** leere Szene mit follow-camera sichtbar ist.
+### Phase 0 — Setup & Skeleton *(klein, ~1 Iteration)* — ✅ DONE (2026-12-19)
+- Godot-Projekt-Grundgerüst (project.godot, Hauptszene), im Fenster startbar. ✅
+- Game-Loop via `_process`/`_physics_process`, fester Framepacing-Check. ✅ (FPS-Counter)
+- Kamera, die einem Spieler folgt. ✅
+- Verifikation: `--headless` Parse-Check + Fenster-Start + Debug-Screenshot. ✅
+  - Headless-Smoketest: Exit 0, keine Fehler (nach .NET-SDK-10-Installation).
+  - Fenster-Start: RTX 3090 / OpenGL 3.3, Debug-Screenshot zeigt Spieler-Box + Follow-Camera + "FPS: 61".
+- Subagent-Route des Helfer-Coders: **teilweise** — qwen2.5-coder:7b startet als Subagent,
+  aber sein Modell gibt Tool-Calls als Text aus statt sie auszuführen lassen (2 Versuche, je 1
+  Tool-Call dann Stopp). Ergebnis: Phase-0-Code direkt vom Architekt geschrieben. Fallback
+  qwen3.5:4b-Route noch ungetestet.
+- **Done wenn:** leere Szene mit follow-camera sichtbar ist. ✅ (Screenshot verifiziert)
+- Zusatz-Erledigt: .NET SDK 10.0.405 installiert (Godot-mono braucht das .NET-Runtime).
 
 ### Phase 1 — Spieler zu Fuß *(klein–mittel)*
 - Spieler-Sprite (farbige Box reicht erstmal), Bewegung 8-Wege, Kollision mit Wänden.
@@ -136,9 +142,9 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 1. ~~Engine-Entscheidung~~ → **Gelöst: Godot 4.8 (Desktop, keine Web-App).** ✓
 2. **Stadt-Größe** — Wie groß soll die Karte sein? (je größer, desto mehr AI-Fleiß.) ❓
 3. **Assets** — prozedural/gezeichnet (schlicht, schnell) oder echte Sprites/Modelle? ❓
-4. ~~Helfer-Coder-Verfügbarkeit~~ → **Modell installiert & als Ollama-Route eingetragen.**
-   Offen: Session-Route-Freigabe greift nicht ("not allowed for this Session") —
-   Session neu starten, oder bis dahin Ollama-API direkt nutzen / qwen3.5:4b-Route. ⚠️
+4. ~~Helfer-Coder-Verfügbarkeit~~ → Route startet, aber **Tool-Execution broken** bei
+   qwen2.5-coder:7b (gibt Tool-Calls als Text aus). Architekt schreibt Code direkt.
+   Offen: qwen3.5:4b-Route als Helfer-Coder testen, sonst Ollama-API direkt. ⚠️
 5. **Scope-Creep** — GTA 1 hat 8 Jobs + Radio + komplette Karte. Wir bauen bewusst
    nur den **Action/Chaos-Kern**, nicht das komplette Spiel. ✓ (bewusste Entscheidung)
 6. **Gamefeel** — Fahren muss sich gut anfühlen; das ist Iterationssache, kein Einmal-Hack.
@@ -147,9 +153,11 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 
 ## 5. Nächster Schritt
 
-Engine & Coder stehen → **Phase 0** (Godot-Projekt-Skeleton) als ersten Task an den
-Helfer-Coder (qwen2.5-coder:7b) geben, verifizieren (headless-Test + Fenster-Screenshot),
-dann Phase 1. Wir bauen iterativ — erst laufen, dann schöner, dann größer.
+**Phase 0 ✅** (Skeleton unter `game/`, verifiziert: headless Exit 0 + Fenster + Screenshot).
+→ **Phase 1** (Spieler zu Fuß: 8-Wege-Bewegung + Wand-Kollision in der Testszene).
+Helper-Coder-Route vor Phase 1 neu evaluieren (qwen3.5:4b testen); falls auch die nicht
+funktioniert, schreibt der Architekt die Tasks direkt. Wir bauen iterativ — erst laufen,
+dann schöner, dann größer.
 
 ### Hardware-/Stack-Fakten (Stand 2026-12-19)
 - GPU: RTX 3090 (24 GB), ~7,3 GB frei (Rest von strata-local belegt).
