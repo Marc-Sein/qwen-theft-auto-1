@@ -1,3 +1,6 @@
 # Godot
 .godot/
 *.import
+
+# Laufzeit-Daten (User-Konfig, Debug-Shots) — gehören nicht ins Repo
+user/
