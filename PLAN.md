@@ -60,17 +60,17 @@ Zwei-Rollen-Setup, das den 12h-Claude-Ansatz nachbaut:
 - **Qwen4 (ich) = Architekt & Reviewer.**
   Zerlegt jede Phase in kleine, klar abgegrenzte Tasks. Schreibt die Task-Specs.
   Reviewt den Code des Helfers, hält den Plan & die Constraints. Testet/verifiziert.
-- **Helfer-Coder = qwen2.5-coder:7b (Ollama, lokal) = Implementierer.**
+- **Helfer-Coder = qwen2.5-coder:7b (Ollama, lokal) = Implementierer (Präferenz).**
   Bekimmt **genau einen** Task mit klarem Definition-of-Done. Schreibt Code.
-  Läuft/rendert, liefert Ergebnis zurück.
-  - Installiert & getestet: GDScript-Testgeneration OK (~130 Tokens/s auf der
-    3090), belegt ~5 GB VRAM → passt in die ~7,3 GB frei.
-  - Verifiziert (2026-12-19): mArcsein hat qwen2.5-coder + qwen3 unter der
-    Ollama-Route eingetragen (Bildbearbeitung bei beiden aus). Die Route ist
-    sichtbar, aber der Subagent-Start scheitert mit "not allowed for this
-    Session" — die Freigabeliste dieser Session wurde vor dem Eintragen gezogen.
-    Lösung: Session neu starten. Bis dahin: direkter Ollama-API-Call (getestet)
-    oder die qwen3.5:4b-Route (Subagent-Start funktioniert).
+  - **Reparatur-Status (2026-12-19):** Routes laufen; `contextMax=262144/maxOutput=32768`
+    in der Provider-Konfig gesetzt (Harness-Limit war die Ursache für
+    "ran out of room"). qwen2.5-coder:7b gibt auf diesem Ollama-Build (0.40.22)
+    Tool-Calls als **Plaintext** statt `tool_calls`-Feld zurück (per Direkt-Probe
+    belegt) → der Harness kann sie nicht ausführen. **Betriebsmodus für
+    qwen2.5-coder: Single-Shot** — Task-Spec asking für den kompletten Datei-
+    inhalt als Codeblock, Architekt legt Dateien an + verifiziert (Smoke-Test
+    bestanden: Parse-Check Exit 0). qwen3.5:4b liefert saubere `tool_calls`
+    → Tool-Loop-Route für Tasks, die echte Tool-Runs brauchen.
   - Modell-Entscheidungs-Begründung: qwen2.5-coder:7b ist code-spezialisiert und
     passt mit Reserve in die freien VRAM; qwen2.5-coder:14b (~9 GB) und qwen3:8b
     würden zu knapp werden, qwen3:4b ist für Code zu schwach.
