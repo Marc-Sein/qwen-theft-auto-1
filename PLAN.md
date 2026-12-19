@@ -113,10 +113,16 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
   Helfer-Route qwen3.5:4b: Task-Anlauf ok, lief vor Verifikation aus dem Kontext — Code vom
   Architekt übernommen/gerettet.
 
-### Phase 2 — Autos: einsteigen & fahren *(mittel, Herzstück)*
-- Autos als Objekte; Spieler kann einsteigen/aussteigen (E-Taste).
-- Fahrzeug-Physik: Beschleunigen, Lenken, Drift/Grip (arcade, nicht simulativ).
-- **Done wenn:** Auto fahren fühlt sich "spaßig" an (das ist der GTA-Kern-Gamefeel).
+### Phase 2 — Autos: einsteigen & fahren *(mittel, Herzstück)* — ✅ DONE (2026-12-19)
+- Autos als Objekte; Spieler kann einsteigen/aussteigen (E-Taste). ✅
+- Fahrzeug-Physik: Beschleunigen, Lenken, Drift/Grip (arcade, nicht simulativ). ✅
+  (car.gd: Throttle/Friction, geschwindigkeitsabhängiges Lenken, Grip-dämpfter Seitenanteil.)
+- **Done wenn:** Auto fahren fühlt sich "spaßig" an (das ist der GTA-Kern-Gamefeel). ✅
+  Verifikation: Headless Exit 0; `QTA_TEST=1` → PASS (387.995, Wand-Stop); `QTA_CARTEST=1`
+  → "moved=true speed>50=true steered=true result=PASS"; Fenster-Screenshot zeigt Auto.
+  Helfer-Route qwen3.5:4b: 2 Versuche, lief jeweils vor den Fixes aus dem Kontext
+  (num_ctx=256k helpft nicht im Subagent-Harness) — Fixes vom Architekten.
+  Gamefeel-Feintuning folgt in Phase 3+, Iterationssache.
 
 ### Phase 3 — Stadt *(mittel, viel Fleißarbeit)*
 - Stadt-Generator oder handgebaute Karte: Straßen-Grid, Blöcke, Gebäude, Gehsteige.

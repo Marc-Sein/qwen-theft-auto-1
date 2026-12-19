@@ -1,6 +1,7 @@
 extends Node2D
-## Phase 1 — Spieler-Bewegung: 8-Wege + Kollision mit Wänden.
-## Verifikations-Modi: QTA_TEST=1 (Kollisions-Check) und QTA_DEBUG_SHOT=1 (Screenshot).
+## Phase 2 — Autos: einsteigen & fahren (Arcade).
+## Verifikations-Modi: QTA_TEST=1 (Player-Kollisions-Rückfall),
+## QTA_CARTEST=1 (Fahrzeug-Physik), QTA_DEBUG_SHOT=1 (Screenshot).
 
 const PLAYER_COLOR := Color("#44aa88")
 const PLAYER_SIZE := Vector2(24, 24)
@@ -9,34 +10,51 @@ const PLAYER_SPEED := 200.0
 var player: CharacterBody2D
 var camera: Camera2D
 var debug_label: Label
+var car: CharacterBody2D
+
+var active_object: Node2D
+var _in_car := false
 
 var _fps_time := 0.0
 var _fps_frames := 0
-var _test_drive := false
+
+# Test-Zustand (frame-basiert, Headless-sicher).
+var _test_mode := ""
+var _test_phase := 0
 var _test_frames := 0
-const TEST_PHYSICS_FRAMES := 120  # ~2 s bei 60 Hz Physik — unabhängig von Realzeit
+var _test_moved_ok := false
+var _test_speed_ok := false
+var _test_car_pos_start := Vector2.ZERO
+var _test_heading_start := 0.0
+const TEST_PHYSICS_FRAMES := 120
+const TEST_STEER_FRAMES := 60
 
 
 func _ready() -> void:
 	_build_walls()
 	_build_player()
 	_build_camera_and_label()
+	_create_car()
+	active_object = player
 
-	if OS.get_environment("QTA_TEST") == "1":
-		print("TEST: Kollisions-Verifikation startet...")
-		_test_drive = true
+	if OS.get_environment("QTA_CARTEST") == "1":
+		_test_mode = "car"
+		_test_car_pos_start = car.position
+		car.throttle = 1.0
+	elif OS.get_environment("QTA_TEST") == "1":
+		_test_mode = "player"
+		car.position = Vector2(0.0, 250.0)  # außer Path, damit nur Wand getestet wird
 		player.velocity = Vector2(PLAYER_SPEED, 0.0)
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 
 
 func _build_walls() -> void:
-	# Offener Innenbereich 800x600; Wände mit Innenkante bei ±400 / ±300.
 	var wall_specs := [
-		[Vector2(0, -310), Vector2(840, 20)],  # oben
-		[Vector2(0, 310), Vector2(840, 20)],   # unten
-		[Vector2(-410, 0), Vector2(20, 620)],  # links
-		[Vector2(410, 0), Vector2(20, 620)],   # rechts
+		[Vector2(0, -310), Vector2(840, 20)],
+		[Vector2(0, 310), Vector2(840, 20)],
+		[Vector2(-410, 0), Vector2(20, 620)],
+		[Vector2(410, 0), Vector2(20, 620)],
 	]
 	for spec in wall_specs:
 		var wall := StaticBody2D.new()
@@ -80,32 +98,111 @@ func _build_camera_and_label() -> void:
 	add_child(debug_label)
 
 
+func _create_car() -> void:
+	car = CharacterBody2D.new()
+	car.name = "Car"
+	car.set_script(load("res://scripts/car.gd"))
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(48, 24)
+	shape.shape = rect
+	car.add_child(shape)
+	car.position = Vector2(150.0, 0.0)
+	add_child(car)
+
+
 func _process(delta: float) -> void:
-	# Game-Loop: Kamera-Follow + FPS-Messung.
-	camera.position = player.position
+	camera.position = active_object.position
 	_update_fps(delta)
 
 
 func _physics_process(_delta: float) -> void:
-	# Game-Loop-Physik: 8-Wege-Bewegung; im Test-Modus läuft die Test-Velocity.
-	if _test_drive:
+	match _test_mode:
+		"player":
+			player.move_and_slide()
+			_test_frames += 1
+			if _test_frames >= TEST_PHYSICS_FRAMES:
+				_finish_player_test()
+			return
+		"car":
+			_car_test_tick()
+			return
+
+	if _in_car:
+		car.throttle = (
+			1.0 if Input.is_action_pressed("move_up")
+			else -1.0 if Input.is_action_pressed("move_down")
+			else 0.0
+		)
+		car.steer = (
+			-1.0 if Input.is_action_pressed("move_left")
+			else 1.0 if Input.is_action_pressed("move_right")
+			else 0.0
+		)
+	else:
+		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		player.velocity = dir * PLAYER_SPEED
 		player.move_and_slide()
-		_test_frames += 1
-		if _test_frames >= TEST_PHYSICS_FRAMES:
-			_evaluate_collision_test()
-		return
-	var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	player.velocity = dir * PLAYER_SPEED
-	player.move_and_slide()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
+			KEY_E:
+				_toggle_car()
 			KEY_F12:
 				_take_debug_screenshot()
 			KEY_ESCAPE:
 				get_tree().quit()
+
+
+func _toggle_car() -> void:
+	if _in_car:
+		_in_car = false
+		player.visible = true
+		player.position = car.position + Vector2(40.0, 0.0)
+		car.throttle = 0.0
+		car.steer = 0.0
+		active_object = player
+	elif car != null and player.position.distance_to(car.position) < 70.0:
+		_in_car = true
+		player.visible = false
+		active_object = car
+
+
+func _car_test_tick() -> void:
+	# Phase 1: Gas für TEST_PHYSICS_FRAMES → Bewegung + Speed prüfen.
+	if _test_phase == 0:
+		_test_frames += 1
+		if _test_frames >= TEST_PHYSICS_FRAMES:
+			_test_moved_ok = car.position.distance_to(_test_car_pos_start) > 50.0
+			_test_speed_ok = car.speed > 50.0
+			_test_heading_start = car.heading
+			_test_phase = 1
+			_test_frames = 0
+			car.throttle = 0.0
+			car.steer = 1.0
+		return
+	# Phase 2: Lenken für TEST_STEER_FRAMES → Heading-Änderung prüfen.
+	_test_frames += 1
+	if _test_frames >= TEST_STEER_FRAMES:
+		var steered_ok: bool = abs(car.heading - _test_heading_start) > 0.02
+		var result := "PASS" if (_test_moved_ok and _test_speed_ok and steered_ok) else "FAIL"
+		print(
+			"CARTEST: moved=", _test_moved_ok,
+			" speed>50=", _test_speed_ok,
+			" steered=", steered_ok,
+			" result=", result
+		)
+		get_tree().quit()
+
+
+func _finish_player_test() -> void:
+	# Rechte-Wand-Innenkante bei x=400; Spieler-Halbbreite 12 → Stop bei ~388.
+	var x := player.position.x
+	var result := "PASS" if (x > 0.0 and x < 392.0) else "FAIL"
+	print("TEST: player_pos=", player.position, " result=", result)
+	get_tree().quit()
 
 
 func _update_fps(delta: float) -> void:
@@ -115,15 +212,6 @@ func _update_fps(delta: float) -> void:
 		debug_label.text = "FPS: %d" % _fps_frames
 		_fps_time = 0.0
 		_fps_frames = 0
-
-
-func _evaluate_collision_test() -> void:
-	# Rechte-Wand-Innenkante bei x=400; Spieler-Halbbreite 12 → Stop bei ~388.
-	var x := player.position.x
-	var limit := 392.0
-	var result := "PASS" if (x > 0.0 and x < limit) else "FAIL"
-	print("TEST: player_pos=", player.position, " result=", result)
-	get_tree().quit()
 
 
 func _auto_screenshot_and_quit() -> void:
