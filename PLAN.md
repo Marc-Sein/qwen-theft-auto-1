@@ -156,18 +156,23 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
   Verifikation: QTA_WANTEDTEST PASS (Verfolgung 325→22px, Bust, Reset am Spawn);
   HUD zeigt "WANTED: ★… HP"; alle Regressionstests PASS.
 
-### Phase 6 — Waffen & Pickups *(klein–mittel)*
-- Pickups (Waffen, Gesundheit), einfache Schuss-Logik, Gegner reagieren.
-- **Done wenn:** man kann schießen und reagiert werden.
+### Phase 6 — Waffen & Pickups *(klein–mittel)* — ✅ DONE (2026-12-19)
+- Pickups (Waffen, Gesundheit), einfache Schuss-Logik, Gegner reagieren. ✅
+  (health/weapon-Pickups mit Kontakt-Check; SPACE schießt friendly-Bullets;
+  Polizei hat HP 50, -25 pro Treffer, stirbt; HUD "ARMED".)
+- **Done wenn:** man kann schießen und reagiert werden. ✅
+  Verifikation: QTA_SHOOTTEST PASS (Pickup 50→75 HP, Polizei erledigt).
 
-### Phase 7 — Zielsystem statt Story *(optional, small)*
-- Da keine Story: stattdessen **Score/Objective-System** — z.B. "fahre X Orte an",
-  "Zerstörungskette", Zeitangriffe. Reine Aktion, keine Cutscenes.
-- **Done wenn:** es gibt ein Ziel + Score + Game-Over/Neustart.
+### Phase 7 — Zielsystem statt Story *(optional, small)* — ✅ DONE (2026-12-19)
+- Score/Objective-System: Score +10 Fussgänger, +50 Polizei-Kill, +25 Objective;
+  3 Objective-Marker; Game-Over bei HP 0 + R-Neustart. ✅
+- **Done wenn:** es gibt ein Ziel + Score + Game-Over/Neustart. ✅
+  Verifikation: QTA_SCORTEST PASS (score_ok + game_over); Voll-Regression 7/7.
 
-### Phase 8 — Polish *(fortlaufend)*
-- Sound (Motor, Sirene, Hits), Radio-Atmosphäre (optional), Bildschirm-Effekte,
-  Balance, Performance.
+### Phase 8 — Polish *(fortlaufend)* — ✅ DONE (2026-12-19)
+- Camera-Shake bei Bust/Treffer, roter Treffer-Flash (FxLayer), zentriertes
+  Game-Over-Overlay; Sirene blinkt bereits. Sound/Radio bleibt optionale Ausbaustufe.
+- **Done wenn:** Spiel fühlt sich an (Shake/Flash/Overlay), alles läuft stabil. ✅
 
 ---
 

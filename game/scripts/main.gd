@@ -41,6 +41,8 @@ var score := 0
 var game_over := false
 var objectives: Array = []
 var game_over_label: Label
+var shake := 0.0
+var flash: ColorRect
 
 var active_object: Node2D
 var _in_car := false
@@ -155,11 +157,25 @@ func _build_camera_and_label() -> void:
 	debug_label.name = "DebugLabel"
 	debug_label.position = Vector2(8, 8)
 	add_child(debug_label)
+	var fx := CanvasLayer.new()
+	fx.name = "FxLayer"
+	add_child(fx)
+	flash = ColorRect.new()
+	flash.name = "Flash"
+	flash.color = Color("#ff2222")
+	flash.modulate.a = 0.0
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx.add_child(flash)
 	game_over_label = Label.new()
 	game_over_label.name = "GameOverLabel"
 	game_over_label.text = "GAME OVER — R = Neustart"
 	game_over_label.visible = false
-	add_child(game_over_label)
+	game_over_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	game_over_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	game_over_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	game_over_label.add_theme_font_size_override("font_size", 48)
+	fx.add_child(game_over_label)
 
 
 func _create_car() -> void:
@@ -176,12 +192,22 @@ func _create_car() -> void:
 
 
 func _process(delta: float) -> void:
-	camera.position = active_object.position
+	_update_camera(delta)
 	_update_fps(delta)
 	_update_wanted(delta)
 	_update_bullets(delta)
 	_update_pickups()
 	_update_objectives()
+
+
+func _update_camera(delta: float) -> void:
+	var off := Vector2.ZERO
+	if shake > 0.0:
+		shake = max(0.0, shake - delta)
+		off = Vector2(randf_range(-4.0, 4.0), randf_range(-4.0, 4.0)) * (shake / 0.5)
+	camera.position = active_object.position + off
+	if flash.modulate.a > 0.0:
+		flash.modulate.a = max(0.0, flash.modulate.a - delta * 1.5)
 
 
 func _physics_process(_delta: float) -> void:
@@ -425,6 +451,8 @@ func _update_bullets(delta: float) -> void:
 		else:
 			if active_object.position.distance_to(b.position) < 16.0:
 				health = max(0.0, health - 5.0)
+				shake = 0.25
+				flash.modulate.a = 0.2
 				if health <= 0.0 and not game_over:
 					_game_over()
 				b.queue_free()
@@ -617,6 +645,8 @@ func _bust() -> void:
 	health = 100.0
 	_bust_t = 0.0
 	_wanted_decay_t = 0.0
+	shake = 0.5
+	flash.modulate.a = 0.35
 	_despawn_police()
 	if _in_car:
 		_in_car = false
