@@ -1,0 +1,6 @@
+[Input]
+
+move_up = Key.W, Key.ArrowUp
+move_down = Key.S, Key.ArrowDown
+move_left = Key.A, Key.ArrowLeft
+move_right = Key.D, Key.ArrowRight

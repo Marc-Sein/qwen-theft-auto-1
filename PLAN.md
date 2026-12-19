@@ -14,14 +14,22 @@
 | Top-Down-Spiel von 0 in Code | ✅ ja | GTA 1 war 2D-Top-Down — das ist der einfachste Einstieg |
 | Stadt + Autos + Traffic + Polizei | ✅ ja | klassisches Spiel-Loop-Problem, gut machbar |
 | Komplettes GTA-1-Feature-Set | ⚠️ teilweise | Radio, alle Jobs, komplette Karte = viel Asset-/Zeit-Arbeit |
-| "Von 0" ohne Engine | ⚠️ möglich, aber mühsam | Engine spart enorm viel Arbeit |
+| Vorgehen "von 0" | ✅ ja | **Korrektur (User 2026-12-19):** Nicht "von 0 ohne Engine" als Ziel — Engine ist erlaubt und im Einsatz (Godot 4.8). Plus jede Technik, die beschleunigt: prozedurale Sprites, Headless-Verifikation, Helper-Coder. |
 
 **Fazit:** Ja, machbar — als **schlankes Sandbox-Spiel** (Stadt + Fahren + Chaos +
 Polizei + Wanted). Nicht als 1:1-Klon mit allen 8 Jobs und kompletter Karte.
 
+**Beschleunigungs-Regel:** Gibt es Techniken, die das Bauen beschleunigen, werden sie
+genutzt — Engine, prozedurale Assets, Helper-LLMs, automatisierte Tests. Kein hand-
+geschriebener Unterweg, wo eine Technik/Engine/Bibliothek den Weg abkürzt.
+
 ---
 
 ## 1. Engine-Entscheidung — FINAL: Godot 4.8 (Desktop, keine Web-App)
+
+**Klarstellung des Users (2026-12-19):** Engine-Installation ist erlaubt (Godot 4.8 ✓).
+Ziel: **GTA1-Gefühl neu bauen** — die Original-GTA1-Dateien/Assets werden NICHT verwendet.
+**Wie** nachgebaut wird, ist frei (Entscheidung liegt beim Architekten).
 
 **Entschieden: Godot 4.8-stable (mono, win64) mit GDScript.** Keine Web-App.
 
@@ -96,9 +104,14 @@ hat — nicht Rohepower, sondern diszipliniertes Iterieren.
 - **Done wenn:** leere Szene mit follow-camera sichtbar ist. ✅ (Screenshot verifiziert)
 - Zusatz-Erledigt: .NET SDK 10.0.405 installiert (Godot-mono braucht das .NET-Runtime).
 
-### Phase 1 — Spieler zu Fuß *(klein–mittel)*
-- Spieler-Sprite (farbige Box reicht erstmal), Bewegung 8-Wege, Kollision mit Wänden.
-- **Done wenn:** Figur läuft durch eine Testszene und kollidiert korrekt.
+### Phase 1 — Spieler zu Fuß *(klein–mittel)* — ✅ DONE (2026-12-19)
+- Spieler-Sprite (farbige Box reicht erstmal), Bewegung 8-Wege, Kollision mit Wänden. ✅
+  (CharacterBody2D + move_and_slide, WASD/Pfeile via Input-Actions in project.godot.)
+- **Done wenn:** Figur läuft durch eine Testszene und kollidiert korrekt. ✅
+  Verifikation: Headless-Smoketest Exit 0; `QTA_TEST=1` → "TEST: player_pos=(387.995, 0.0)
+  result=PASS" (Stop exakt vor Wand-Innenkante); Fenster-Start mit Screenshot (Wände sichtbar).
+  Helfer-Route qwen3.5:4b: Task-Anlauf ok, lief vor Verifikation aus dem Kontext — Code vom
+  Architekt übernommen/gerettet.
 
 ### Phase 2 — Autos: einsteigen & fahren *(mittel, Herzstück)*
 - Autos als Objekte; Spieler kann einsteigen/aussteigen (E-Taste).
