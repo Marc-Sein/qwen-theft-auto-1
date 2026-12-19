@@ -29,6 +29,12 @@ var _ram_cd := 0.0
 var _test_chase_d0 := 0.0
 var _test_chase_d1 := 0.0
 
+# Phase 6 — Waffen & Pickups.
+var weapon := 0
+var facing := Vector2.RIGHT
+var pickups: Array = []
+var _test_hp_ok := false
+
 var active_object: Node2D
 var _in_car := false
 
@@ -54,6 +60,7 @@ func _ready() -> void:
 	_build_minimap()
 	_create_car()
 	_spawn_traffic_and_peds()
+	_build_pickups()
 	minimap.player = player
 	minimap.car = car
 	active_object = player
@@ -77,6 +84,17 @@ func _ready() -> void:
 		_test_mode = "wanted"
 		wanted = 2
 		_spawn_police_for_wanted()
+	elif OS.get_environment("QTA_SHOOTTEST") == "1":
+		_test_mode = "shoot"
+		weapon = 1
+		health = 50.0
+		var c := CharacterBody2D.new()
+		c.set_script(load("res://scripts/police.gd"))
+		c.position = Vector2(200.0, 0.0)
+		c.add_to_group("police")
+		add_child(c)
+		_police.append(c)
+		_spawn_pickup("health", Vector2.ZERO, true)
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 
@@ -143,6 +161,7 @@ func _process(delta: float) -> void:
 	_update_fps(delta)
 	_update_wanted(delta)
 	_update_bullets(delta)
+	_update_pickups()
 
 
 func _physics_process(_delta: float) -> void:
@@ -162,6 +181,9 @@ func _physics_process(_delta: float) -> void:
 		"wanted":
 			_wanted_test_tick()
 			return
+		"shoot":
+			_shoot_test_tick()
+			return
 
 	if _in_car:
 		car.throttle = (
@@ -174,10 +196,13 @@ func _physics_process(_delta: float) -> void:
 			else 1.0 if Input.is_action_pressed("move_right")
 			else 0.0
 		)
+		facing = Vector2.RIGHT.rotated(car.heading)
 	else:
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		player.velocity = dir * PLAYER_SPEED
 		player.move_and_slide()
+		if dir != Vector2.ZERO:
+			facing = dir.normalized()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -189,6 +214,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_take_debug_screenshot()
 			KEY_ESCAPE:
 				get_tree().quit()
+			KEY_SPACE:
+				_player_shoot()
 
 
 func _toggle_car() -> void:
@@ -292,7 +319,7 @@ func _update_fps(delta: float) -> void:
 		var stars := ""
 		for i in range(wanted):
 			stars += "★"
-		debug_label.text = "FPS: %d  WANTED: %s  HP: %d" % [_fps_frames, stars, int(health)]
+		debug_label.text = "FPS: %d  WANTED: %s  HP: %d%s" % [_fps_frames, stars, int(health), "  ARMED" if weapon > 0 else ""]
 		_fps_time = 0.0
 		_fps_frames = 0
 
@@ -345,16 +372,109 @@ func _update_wanted(delta: float) -> void:
 
 func _update_bullets(delta: float) -> void:
 	for b in get_tree().get_nodes_in_group("bullets"):
+		var friendly: bool = b.get_meta("friendly", false)
+		var speed := 800.0 if friendly else 400.0
 		var dir: Vector2 = b.get_meta("dir")
-		b.position += dir * 400.0 * delta
+		b.position += dir * speed * delta
 		var t: float = b.get_meta("t") + delta
 		b.set_meta("t", t)
 		if t > 2.0:
 			b.queue_free()
 			continue
-		if active_object.position.distance_to(b.position) < 16.0:
-			health = max(0.0, health - 5.0)
-			b.queue_free()
+		if friendly:
+			for c in _police:
+				if c.position.distance_to(b.position) < 20.0:
+					c.hp -= 25.0
+					if c.hp <= 0.0:
+						_police.erase(c)
+						c.queue_free()
+					b.queue_free()
+					break
+		else:
+			if active_object.position.distance_to(b.position) < 16.0:
+				health = max(0.0, health - 5.0)
+				b.queue_free()
+
+
+func _player_shoot() -> void:
+	if weapon <= 0:
+		return
+	var dir := facing
+	var b := Node2D.new()
+	b.name = "PlayerBullet"
+	b.position = active_object.position + dir * 20.0
+	var vb := ColorRect.new()
+	vb.size = Vector2(6, 6)
+	vb.position = Vector2(-3, -3)
+	vb.color = Color("#aaffaa")
+	b.add_child(vb)
+	b.set_meta("dir", dir)
+	b.set_meta("t", 0.0)
+	b.set_meta("friendly", true)
+	b.add_to_group("bullets")
+	get_tree().root.add_child(b)
+
+
+func _build_pickups() -> void:
+	for i in range(6):
+		_spawn_pickup("health", Vector2.ZERO)
+	for i in range(6):
+		_spawn_pickup("weapon", Vector2.ZERO)
+
+
+func _spawn_pickup(ptype: String, pos: Vector2, forced := false) -> void:
+	var p := Node2D.new()
+	p.add_to_group("pickups")
+	p.set_meta("ptype", ptype)
+	var vis := ColorRect.new()
+	vis.size = Vector2(14, 14)
+	vis.position = Vector2(-7, -7)
+	vis.color = Color("#44cc66") if ptype == "health" else Color("#ffcc33")
+	p.add_child(vis)
+	if forced:
+		p.position = pos
+	else:
+		p.position = Vector2(randf_range(-900.0, 900.0), randf_range(-900.0, 900.0))
+		for tries in range(20):
+			if not _point_in_building(p.position):
+				break
+			p.position = Vector2(randf_range(-900.0, 900.0), randf_range(-900.0, 900.0))
+	add_child(p)
+	pickups.append(p)
+
+
+func _point_in_building(pt: Vector2) -> bool:
+	var c := Vector2(
+		floor((pt.x - 130.0) / 260.0) * 260.0 + 130.0,
+		floor((pt.y - 130.0) / 260.0) * 260.0 + 130.0
+	)
+	return abs(pt.x - c.x) < 100.0 and abs(pt.y - c.y) < 100.0
+
+
+func _update_pickups() -> void:
+	for p in pickups:
+		if not is_instance_valid(p):
+			continue
+		if active_object.position.distance_to(p.position) < 20.0:
+			if p.get_meta("ptype") == "health":
+				health = min(100.0, health + 25.0)
+			else:
+				weapon = 1
+			pickups.erase(p)
+			p.queue_free()
+
+
+func _shoot_test_tick() -> void:
+	_test_frames += 1
+	if _test_frames % 10 == 0:
+		_player_shoot()
+	if _test_frames == 20:
+		_test_hp_ok = health == 75.0
+	if _test_frames >= 240:
+		var police_gone := _police.is_empty()
+		var result := "PASS" if (police_gone and _test_hp_ok) else "FAIL"
+		print("SHOOTTEST: hp_ok=", _test_hp_ok, " police_gone=", police_gone, " result=", result)
+		get_tree().quit()
 
 
 func _add_wanted(n: int) -> void:

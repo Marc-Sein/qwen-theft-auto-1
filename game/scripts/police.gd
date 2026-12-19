@@ -8,6 +8,7 @@ const SHOOT_RANGE := 500.0
 
 var target: Node2D
 var wanted := 0
+var hp := 50.0
 var shoot_cd := 0.0
 var vis: ColorRect
 var siren: ColorRect
