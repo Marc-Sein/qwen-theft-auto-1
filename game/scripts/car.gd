@@ -12,6 +12,7 @@ const MAX_REVERSE := 200.0      # Ruewaertslimit.
 
 const Sprites := preload("res://scripts/sprites.gd")
 const Sounds := preload("res://scripts/sounds.gd")
+const Fx := preload("res://scripts/fx.gd")
 const FRICTION := 20.0
 const STEER_HIGH := 2.6         # Lenkrate bei niedriger Speed (wendig).
 const STEER_LOW := 1.3          # Lenkrate bei Top-Speed (entschaerft).
@@ -24,6 +25,7 @@ var steer := 0.0
 var speed := 0.0
 var heading := 0.0
 var _drifting := false
+var _skid_t := 0.0
 
 var car_vis: Sprite2D
 var _engine: AudioStreamPlayer2D
@@ -92,6 +94,16 @@ func _physics_process(delta: float) -> void:
 		_drifting = true
 	lat *= hold
 	velocity = forward * speed + lat
+
+	# Skid-Marks bei hartem Drift (T3.5.2): Decal am Heck, gedrosselt.
+	if _drifting and lat_len > DRIFT_LAT * 1.2 and abs(speed) > 150.0:
+		_skid_t -= delta
+		if _skid_t <= 0.0:
+			_skid_t = 0.09
+			Fx.spawn_skid(get_tree().root,
+				global_position - forward * 12.0, heading)
+	else:
+		_skid_t = 0.0
 
 	car_vis.rotation = heading
 	_engine.pitch_scale = 0.8 + minf(abs(speed) / MAX_SPEED, 1.0) * 1.4

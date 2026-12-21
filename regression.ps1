@@ -20,6 +20,7 @@ $modes = @(
     @{ Name = "SOUNDTEST";   Env = "QTA_SOUNDTEST";   Limit = 200; Pass = "SOUNDTEST:";   Headless = $true }
     @{ Name = "ROADTEST";    Env = "QTA_ROADTEST";    Limit = 200; Pass = "ROADTEST:";    Headless = $true }
     @{ Name = "TEXTURETEST"; Env = "QTA_TEXTURETEST"; Limit = 200; Pass = "TEXTURETEST:"; Headless = $true }
+    @{ Name = "FXTEST";       Env = "QTA_FXTEST";       Limit = 300; Pass = "FXTEST:";     Headless = $true }
 )
 if ($WithShot) {
     $modes += @{ Name = "DEBUG_SHOT"; Env = "QTA_DEBUG_SHOT"; Limit = 600; Pass = "DEBUG_SHOT:"; Headless = $false }

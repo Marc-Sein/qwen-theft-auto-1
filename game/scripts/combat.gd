@@ -3,6 +3,7 @@ extends Node
 const Config := preload("res://scripts/config.gd")
 const Sprites := preload("res://scripts/sprites.gd")
 const Sounds := preload("res://scripts/sounds.gd")
+const Fx := preload("res://scripts/fx.gd")
 
 ## Phase 2.2 — Combat-Modul: Bullets, Pickups, Schiessen, Objectives,
 ## Score, Game-Over. Reiner Umbau aus main.gd — kein Verhaltenswechsel.
@@ -42,6 +43,7 @@ func _update_bullets(delta: float) -> void:
 					if c.hp <= 0.0:
 						game.score += Config.SCORE_POLICE_KILL
 						game.wanted_mod._police.erase(c)
+						Fx.spawn_explosion(get_tree().root, c.position)
 						c.queue_free()
 					b.queue_free()
 					break
@@ -71,6 +73,7 @@ func player_shoot() -> void:
 	b.set_meta("friendly", true)
 	b.add_to_group("bullets")
 	get_tree().root.add_child(b)
+	Fx.spawn_muzzle(get_tree().root, b.position)
 	_play_one_shot(Sounds.shot_sound(), b.position)
 
 

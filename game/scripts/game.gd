@@ -5,6 +5,7 @@ const Sprites := preload("res://scripts/sprites.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const RoadNet := preload("res://scripts/road_network.gd")
 const Tex := preload("res://scripts/textures.gd")
+const Fx := preload("res://scripts/fx.gd")
 
 ## Phase 2.2 — Orchestration: _ready, Input-Routing, Test-Modi-Dispatch.
 ## Fach-Module: hud.gd / wanted.gd / combat.gd. Tunables: config.gd.
@@ -116,7 +117,13 @@ func _ready() -> void:
 		_road_test()
 	elif OS.get_environment("QTA_TEXTURETEST") == "1":
 		_texture_test()
+	elif OS.get_environment("QTA_FXTEST") == "1":
+		_fx_test()
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
+		# Explosion kurz vor dem Shot (1.0s), damit der Shot aktiv
+		# Effekte zeigt (Explosion dauert 0.7s + Smoke).
+		get_tree().create_timer(1.0).timeout.connect(func() -> void:
+			Fx.spawn_explosion(self, player.position + Vector2(70.0, 0.0)))
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 		get_tree().create_timer(0.8).timeout.connect(_audio_cue)
 
@@ -189,6 +196,34 @@ func _sound_test() -> void:
 	var result := "PASS" if ok else "FAIL"
 	print("SOUNDTEST: result=", result)
 	get_tree().quit()
+
+
+## FXTEST-Modus (T3.5.1): Effakt-Texturen korrekt + Explosion self-free.
+func _fx_test() -> void:
+	var ok := true
+	for f in range(Fx.EXPLOSION_FRAMES):
+		var t: ImageTexture = Fx.explosion_sprite(f)
+		if t == null or t.get_width() != 64:
+			ok = false
+	var fs: ImageTexture = Fx.fire_sprite(1)
+	if fs == null or fs.get_height() != 20:
+		ok = false
+	var sk: ImageTexture = Fx.skid_mark_sprite()
+	if sk == null or sk.get_width() != 16:
+		ok = false
+	var mf: ImageTexture = Fx.muzzle_flash_sprite()
+	if mf == null or mf.get_width() != 12:
+		ok = false
+	var ex := Fx.spawn_explosion(self, Vector2(0.0, 0.0))
+	var spawn_ok := ex != null and is_instance_valid(ex)
+	print("FXTEST: textures_ok=", ok, " spawn_ok=", spawn_ok)
+	var tm := get_tree().create_timer(1.0)
+	tm.timeout.connect(func() -> void:
+		var gone := not is_instance_valid(ex)
+		print("FXTEST: autofree_ok=", gone)
+		print("FXTEST: result=",
+			"PASS" if (ok and spawn_ok and gone) else "FAIL")
+		get_tree().quit())
 
 
 ## TEXTURETEST-Modus (T3.3.1): Tiles nicht-leer + erwartete Groesse.
