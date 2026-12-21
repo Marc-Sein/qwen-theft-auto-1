@@ -444,6 +444,7 @@ func _spawn_traffic_and_peds() -> void:
 		c.set_script(load("res://scripts/traffic.gd"))
 		c.position = spec[0]
 		c.dir = spec[1]
+		c.net = city.net
 		c.add_to_group("traffic")
 		add_child(c)
 		traffic_cars.append(c)
@@ -451,6 +452,7 @@ func _spawn_traffic_and_peds() -> void:
 		var p := Node2D.new()
 		p.set_script(load("res://scripts/pedestrian.gd"))
 		p.position = Vector2(randf_range(-900.0, 900.0), randf_range(-900.0, 900.0))
+		p.net = city.net
 		add_child(p)
 		peds.append(p)
 
@@ -476,9 +478,10 @@ func _traffic_test_tick() -> void:
 
 
 func _finish_player_test() -> void:
-	# Gebäude-Block (0,0): Oberkante bei y=30; Spieler-Halbbreite 12 → Stop bei ~18.
+	# Gebäude-Block (0,0): Oberkante bei y=45 (BUILDING_SIZE 170);
+	# Spieler-Halbbreite 12 → Stop bei ~33.
 	var y := player.position.y
-	var result := "PASS" if (y > 10.0 and y < 25.0) else "FAIL"
+	var result := "PASS" if (y > 25.0 and y < 40.0) else "FAIL"
 	print("TEST: player_pos=", player.position, " result=", result)
 	get_tree().quit()
 

@@ -4,6 +4,9 @@ extends Node2D
 const SPEED := 40.0
 const PITCH := 260.0
 const BOUND := 1000.0
+const HALF_BLOCK := 85.0
+
+var net: RefCounted          # wird am Spawn gesetzt (city.net)
 
 const Sprites := preload("res://scripts/sprites.gd")
 
@@ -40,8 +43,9 @@ func _pick_dir() -> void:
 
 
 func _in_building(p: Vector2) -> bool:
-	var c := Vector2(
-		floor((p.x - 130.0) / PITCH) * PITCH + 130.0,
-		floor((p.y - 130.0) / PITCH) * PITCH + 130.0
-	)
-	return abs(p.x - c.x) < 100.0 and abs(p.y - c.y) < 100.0
+	if net == null:
+		return false
+	for c in net.block_centers():
+		if abs(p.x - c.x) < HALF_BLOCK and abs(p.y - c.y) < HALF_BLOCK:
+			return true
+	return false
