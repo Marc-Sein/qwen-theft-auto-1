@@ -24,6 +24,7 @@ var _lamp_spots: Array = []
 
 func _ready() -> void:
 	net.build()
+	_build_grounds()
 	_build_road_textures()
 	var ribbon := Ribbon.new()
 	ribbon.net = net
@@ -76,7 +77,21 @@ func _add_strip(left: PackedVector2Array, right: PackedVector2Array,
 	add_child(pg)
 
 
+## Erd-Basis pro Block (unten, unter Gehweg-Strips), damit keine
+## Default-Clear-Farbe zwischen Strassen und Gebaeuden sichtbar ist.
+func _build_grounds() -> void:
+	for c in net.block_centers():
+		var ground := ColorRect.new()
+		ground.color = Cfg.pal("ground")
+		ground.size = Vector2(230.0, 230.0)
+		ground.position = c - ground.size / 2.0
+		ground.light_mask = 0
+		add_child(ground)
+
+
 func _build_blocks() -> void:
+	if OS.get_environment("QTA_NOBLD") == "1":
+		return
 	var centers := net.block_centers()
 	var idx := 0
 	for j in range(RoadNet.BLOCKS):

@@ -51,7 +51,7 @@ const CAR_ENTER_RANGE := 70.0
 
 # Schritt 3 (PLAN3 D7/D8): Massstab & Kamera-Fundament
 const PX_PER_M := 7.5                 # 1 m = 7.5 px (Welt-Skalierung)
-const VIEW_WIDTH_M := 22.0            # Ziel-Sichtbreite Meter (Original-Fuehlgang)
+const VIEW_WIDTH_M := 40.0            # Ziel-Sichtbreite Meter (Original-Fuehlgang)
 const CAR_SIZE := Vector2(33.0, 15.0) # 4.4 x 2 m
 const PED_SIZE := Vector2(13.0, 13.0) # ~1.7 m
 const NIGHT_MODE := false             # Tag-Standard (D7); true = Nacht-Variante
@@ -65,14 +65,14 @@ const PAL_DAY := {
 	"cross": "#efead8", "edge": "#8d8768",
 	"bld_a": "#9aa8b8", "bld_b": "#8b9aac", "bld_c": "#a8b4c2",
 	"win_dark": "#2c3a4a", "win_lit": "#ffd23f", "win_cold": "#35e0e0",
-	"roof": "#6c7a8c", "grass": "#6aa04c",
+	"roof": "#6c7a8c", "grass": "#6aa04c", "ground": "#6b6552",
 }
 const PAL_NIGHT := {
 	"asphalt": "#1a2030", "sidewalk": "#2a3040", "mark": "#c8b060",
 	"cross": "#d8d8c8", "edge": "#3a4456",
 	"bld_a": "#232c3d", "bld_b": "#263042", "bld_c": "#1f2736",
 	"win_dark": "#141a26", "win_lit": "#ffd23f", "win_cold": "#35e0e0",
-	"roof": "#313d52", "grass": "#2f5a3a",
+	"roof": "#313d52", "grass": "#2f5a3a", "ground": "#26221a",
 }
 
 static func pal(key: String) -> Color:
