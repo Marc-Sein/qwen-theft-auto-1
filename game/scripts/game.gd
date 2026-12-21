@@ -119,6 +119,9 @@ func _ready() -> void:
 		_texture_test()
 	elif OS.get_environment("QTA_FXTEST") == "1":
 		_fx_test()
+	elif OS.get_environment("QTA_ONFOOTTEST") == "1":
+		_test_mode = "onfoot"
+		_onfoot_test_init()
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		# Explosion kurz vor dem Shot (1.0s), damit der Shot aktiv
 		# Effekte zeigt (Explosion dauert 0.7s + Smoke).
@@ -199,6 +202,61 @@ func _sound_test() -> void:
 
 
 ## FXTEST-Modus (T3.5.1): Effakt-Texturen korrekt + Explosion self-free.
+## ONFOOTTEST-Modus (T3.6): Walk + Enter/Exit + Carjack + Fahren.
+var _own_car: Node2D
+var _walk_ok := false
+var _enter_ok := false
+var _exit_ok := false
+var _jack_ok := false
+var _drive_ok := false
+var _jack_start := Vector2.ZERO
+
+
+func _onfoot_test_init() -> void:
+	_own_car = car
+	_in_car = false
+	player.visible = true
+	active_object = player
+	player.position = car.position + Vector2(60.0, 0.0)
+	player.velocity = Vector2.ZERO
+
+
+func _onfoot_tick(delta: float) -> void:
+	_test_frames += 1
+	match _test_frames:
+		5:
+			player.velocity = Vector2(40.0, 0.0)
+		25:
+			_walk_ok = player.position.x > _own_car.position.x + 60.0
+			player.velocity = Vector2.ZERO
+			player.position = _own_car.position + Vector2(40.0, 0.0)
+		30:
+			_toggle_car()
+			_enter_ok = _in_car and car == _own_car
+		40:
+			_toggle_car()
+			_exit_ok = not _in_car and player.visible
+		50:
+			player.position = traffic_cars[0].position + Vector2(40.0, 0.0)
+		55:
+			_toggle_car()
+			_jack_ok = _in_car and car != _own_car
+			_jack_start = car.position
+		100:
+			_drive_ok = car != null and car.position.distance_to(_jack_start) > 60.0
+			var ok := _walk_ok and _enter_ok and _exit_ok and _jack_ok and _drive_ok
+			print("ONFOOTTEST: walk=", _walk_ok, " enter=", _enter_ok,
+				" exit=", _exit_ok, " jack=", _jack_ok, " drive=", _drive_ok,
+				" result=", "PASS" if ok else "FAIL")
+			get_tree().quit()
+			return
+	if not _in_car and _test_frames >= 5 and _test_frames <= 25:
+		player.move_and_slide()
+	if _in_car and car != null and _test_frames >= 55:
+		car.throttle = 1.0
+		car._physics_process(delta)
+
+
 func _fx_test() -> void:
 	var ok := true
 	for f in range(Fx.EXPLOSION_FRAMES):
@@ -405,6 +463,9 @@ func _physics_process(_delta: float) -> void:
 		"score":
 			combat_mod.score_test_tick()
 			return
+		"onfoot":
+			_onfoot_tick(_delta)
+			return
 
 	if game_over:
 		return
@@ -452,13 +513,62 @@ func _toggle_car() -> void:
 		player.position = car.position + Vector2(40.0, 0.0)
 		car.throttle = 0.0
 		car.steer = 0.0
+		if car.has_method("set_ai"):
+			car.set_ai(true)
 		active_object = player
-	elif car != null and player.position.distance_to(car.position) < Config.CAR_ENTER_RANGE:
+	else:
+		# Carjacking (T3.6.2): naechstes Fahrzeug (eigenes Auto,
+		# Traffic oder Polizei) within Range; fremde Autos werden
+		# geklaut (KI aus, Script -> car.gd), Wanted +1.
+		var target: Node2D = _nearest_vehicle()
+		if target == null:
+			return
 		_in_car = true
 		player.visible = false
+		if target != car:
+			wanted_mod.add_wanted(1)
+			target.set_script(load("res://scripts/car.gd"))
+			car = target
+		if car.has_method("set_ai"):
+			car.set_ai(false)
 		active_object = car
-		if car.is_in_group("traffic"):
-			wanted_mod.add_wanted(1)  # Verbrechen: Auto geklaut.
+
+
+## Naechstes Fahrzeug within CAR_ENTER_RANGE (eigenes + Traffic + Police).
+func _nearest_vehicle() -> Node2D:
+	var best: Node2D = null
+	var best_d := Config.CAR_ENTER_RANGE
+	var cands: Array = []
+	if car != null:
+		cands.append(car)
+	for t in traffic_cars:
+		cands.append(t)
+	for p in wanted_mod._police:
+		cands.append(p)
+	for c in cands:
+		if not is_instance_valid(c):
+			continue
+		var d := player.position.distance_to(c.position)
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+
+## Car-Explosion (T3.6.3): Player raus, Health-Strich, Flash.
+func _on_car_explode(c: Node2D) -> void:
+	if car == c:
+		car = null
+		if _in_car:
+			_in_car = false
+			player.visible = true
+			player.position = c.position
+			active_object = player
+			health = maxf(0.0, health - 50.0)
+			hud.do_flash(0.3)
+			shake = 0.4
+			if health <= 0.0 and not game_over:
+				combat_mod.game_over()
 
 
 func _car_test_tick() -> void:

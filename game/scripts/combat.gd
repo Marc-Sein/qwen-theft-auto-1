@@ -48,6 +48,13 @@ func _update_bullets(delta: float) -> void:
 					b.queue_free()
 					break
 		else:
+			# Feindliche Kugeln treffen das Auto (T3.6.3).
+			if game.car != null and game.active_object == game.car \
+					and game.car.position.distance_to(b.position) < 30.0:
+				game.car.damage(Config.PLAYER_HIT_DAMAGE)
+				game.shake = 0.2
+				b.queue_free()
+				continue
 			if game.active_object.position.distance_to(b.position) < Config.BULLET_HIT_PLAYER_RADIUS:
 				game.health = max(0.0, game.health - Config.PLAYER_HIT_DAMAGE)
 				game.shake = 0.25
@@ -190,6 +197,11 @@ func score_test_tick() -> void:
 	elif game._test_frames == 40:
 		_test_score_ok = game.score >= 10
 		game.health = 5.0
+		# Feind-Kugeln treffen jetzt das Auto (T3.6.3): Auto fast
+		# kaputt setzen, damit der Schuss Brand->Explosion->Game-Over
+		# ausloest (Explosion ~3s spaeter).
+		if game.car != null:
+			game.car.hp = 4.0
 		var b := Node2D.new()
 		b.position = game.active_object.position + Vector2(100.0, 0.0)
 		var vb := Sprite2D.new()
@@ -200,7 +212,7 @@ func score_test_tick() -> void:
 		b.set_meta("t", 0.0)
 		b.add_to_group("bullets")
 		get_tree().root.add_child(b)
-	elif game._test_frames >= 90:
+	if game._test_frames >= 280:
 		var result := "PASS" if (_test_score_ok and game.game_over) else "FAIL"
 		print("SCORTEST: score_ok=", _test_score_ok, " game_over=", game.game_over, " result=", result)
 		get_tree().quit()

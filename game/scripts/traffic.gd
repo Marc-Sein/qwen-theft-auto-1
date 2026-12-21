@@ -9,7 +9,12 @@ const STOP_DIST := 40.0
 const Sprites := preload("res://scripts/sprites.gd")
 
 var net: RefCounted          # wird am Spawn gesetzt (city.net)
+var ai := true               # false = gecarjacked, KI aus
 var dir := Vector2.RIGHT     # Legacy-Feld (Tests)
+
+
+func set_ai(on: bool) -> void:
+	ai = on
 var vis: Sprite2D
 var _edge := -1
 var _rev := false            # true = Fahrtrichtung b->a
@@ -28,6 +33,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not ai:
+		return
 	if net == null or _edge < 0 or _edge >= net.edges.size():
 		return
 	var e: Dictionary = net.edges[_edge]

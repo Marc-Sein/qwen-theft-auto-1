@@ -29,13 +29,43 @@ var _skid_t := 0.0
 
 var car_vis: Sprite2D
 var _engine: AudioStreamPlayer2D
+var hp := 100.0               # T3.6.3: Damage -> Brand -> Explosion.
+var _burning := false
+var _burn_t := 0.0
+
+const BURN_TIME := 3.0
+
+
+func damage(d: float) -> void:
+	if _burning:
+		return
+	hp -= d
+	if hp <= 0.0:
+		_burning = true
+		Fx.spawn_fire(get_tree().root, global_position, BURN_TIME)
+
+
+func _explode() -> void:
+	_burning = false
+	Fx.spawn_explosion(get_tree().root, global_position)
+	var parent := get_parent()
+	if parent != null and parent.has_method("_on_car_explode"):
+		parent._on_car_explode(self)
+	queue_free()
 
 
 func _ready() -> void:
-	car_vis = Sprite2D.new()
-	car_vis.name = "CarVisual"
-	car_vis.texture = Sprites.car_sprite()
-	add_child(car_vis)
+	_setup()
+
+
+## Vis+Engine lazily: set_script() auf einem Node im Tree triggert
+## kein _ready -> Carjacking muss _setup() explizit ausloesen.
+func _setup() -> void:
+	if car_vis == null:
+		car_vis = Sprite2D.new()
+		car_vis.name = "CarVisual"
+		car_vis.texture = Sprites.car_sprite()
+		add_child(car_vis)
 	# Motor-Ton: Pitch ∝ Speed (T2.4.2).
 	_engine = AudioStreamPlayer2D.new()
 	_engine.name = "Engine"
@@ -58,6 +88,14 @@ func _engine_restart() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if car_vis == null or _engine == null:
+		_setup()
+	# Brand countdown (delta-basiert, deterministisch fuer Tests).
+	if _burning:
+		_burn_t += delta
+		if _burn_t >= BURN_TIME:
+			_explode()
+			return
 	var t := clampf(abs(speed) / MAX_SPEED, 0.0, 1.0)
 
 	# Beschleunigung: quadratfellende Kurve (stark an, flach oben);

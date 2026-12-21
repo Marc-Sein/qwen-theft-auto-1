@@ -76,6 +76,22 @@ func add_wanted(n: int) -> void:
 
 
 func spawn_for_wanted() -> void:
+	# Roadblocks ab wanted >= 3 (T3.6.3): zwei stehende Polizei-Autos
+	# vor dem Spieler quer zur Fahrtrichtung.
+	if game.wanted >= 3:
+		var dirv: Vector2 = game.facing if game.facing != Vector2.ZERO else Vector2.RIGHT
+		var perp := Vector2(-dirv.y, dirv.x)
+		for k in range(2):
+			var rb := CharacterBody2D.new()
+			rb.set_script(load("res://scripts/police.gd"))
+			rb.target = game.player
+			rb.wanted = game.wanted
+			rb.hold = true
+			rb.position = game.player.position + dirv * 220.0 \
+				+ perp * (60.0 if k == 0 else -60.0)
+			rb.add_to_group("police")
+			game.add_child(rb)
+			_police.append(rb)
 	for i in range(game.wanted):
 		var c := CharacterBody2D.new()
 		c.set_script(load("res://scripts/police.gd"))
@@ -109,7 +125,7 @@ func bust() -> void:
 	game.hud.do_flash(0.35)
 	game.combat_mod.play_hit(game.player.position)
 	despawn()
-	if game._in_car:
+	if game._in_car and game.car != null:
 		game._in_car = false
 		game.player.visible = true
 		game.car.throttle = 0.0

@@ -13,6 +13,11 @@ var target: Node2D
 var wanted := 0
 var hp := 50.0
 var shoot_cd := 0.0
+var hold := false            # true = Roadblock (steht, chased nicht)
+
+
+func set_ai(on: bool) -> void:
+	hold = not on
 var vis: Sprite2D
 var siren: Sprite2D
 
@@ -42,7 +47,7 @@ func _physics_process(delta: float) -> void:
 	# Sirene blinkt (visible-Toggle, ersetzt den alten Color-Wechsel).
 	siren.visible = fmod(Time.get_ticks_msec(), 600.0) < 300.0
 
-	if target == null:
+	if hold or target == null:
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return

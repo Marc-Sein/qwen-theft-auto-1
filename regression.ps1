@@ -15,12 +15,13 @@ $modes = @(
     @{ Name = "TRAFFICTEST"; Env = "QTA_TRAFFICTEST"; Limit = 500; Pass = "TRAFFICTEST:"; Headless = $true },
     @{ Name = "WANTEDTEST";  Env = "QTA_WANTEDTEST";  Limit = 600; Pass = "WANTEDTEST:";  Headless = $true },
     @{ Name = "SHOOTTEST";   Env = "QTA_SHOOTTEST";   Limit = 600; Pass = "SHOOTTEST:";   Headless = $true },
-    @{ Name = "SCORTEST";    Env = "QTA_SCORTEST";    Limit = 400; Pass = "SCORTEST:";    Headless = $true },
+    @{ Name = "SCORTEST";    Env = "QTA_SCORTEST";    Limit = 2000; Pass = "SCORTEST:";    Headless = $true },
     @{ Name = "SPRITEST";    Env = "QTA_SPRITEST";    Limit = 200; Pass = "SPRITEST:";    Headless = $true },
     @{ Name = "SOUNDTEST";   Env = "QTA_SOUNDTEST";   Limit = 200; Pass = "SOUNDTEST:";   Headless = $true }
     @{ Name = "ROADTEST";    Env = "QTA_ROADTEST";    Limit = 200; Pass = "ROADTEST:";    Headless = $true }
     @{ Name = "TEXTURETEST"; Env = "QTA_TEXTURETEST"; Limit = 200; Pass = "TEXTURETEST:"; Headless = $true }
     @{ Name = "FXTEST";       Env = "QTA_FXTEST";       Limit = 300; Pass = "FXTEST:";     Headless = $true }
+    @{ Name = "ONFOOTTEST";   Env = "QTA_ONFOOTTEST";   Limit = 300; Pass = "ONFOOTTEST:"; Headless = $true }
 )
 if ($WithShot) {
     $modes += @{ Name = "DEBUG_SHOT"; Env = "QTA_DEBUG_SHOT"; Limit = 600; Pass = "DEBUG_SHOT:"; Headless = $false }

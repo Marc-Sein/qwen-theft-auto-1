@@ -140,7 +140,8 @@ static func _fire_chain(tree: SceneTree, vis: Sprite2D,
 		return
 	vis.texture = fire_sprite(int(e * 10.0))
 	var tm := tree.create_timer(0.1)
-	tm.timeout.connect(_fire_chain.bind(tree, vis, e + 0.1, duration))
+	tm.timeout.connect(func() -> void:
+		_fire_chain(tree, vis, e + 0.1, duration))
 
 
 ## Skid-Mark: dunkler Decal, self-free nach `life` Sekunden.

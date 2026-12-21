@@ -3,7 +3,7 @@ class_name Config
 # Spieler
 const PLAYER_COLOR := Color("#44aa88")
 const PLAYER_SIZE := Vector2(24, 24)
-const PLAYER_SPEED := 200.0
+const PLAYER_SPEED := 45.0          # ~6 m/s Walk-Tempo (Original-Naehe).
 
 # Camera-Lookahead
 const CAM_LOOKAHEAD := 0.35
