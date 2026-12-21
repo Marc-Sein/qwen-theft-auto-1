@@ -216,17 +216,26 @@ func _build_player() -> void:
 	player.add_child(vis)
 	add_child(player)
 
-	# Nacht-Stimmung: globaler Tint (ART.md).
+	# Tag-Standard / Nacht-Variante (PLAN3 D7): globaler Tint.
 	var night := CanvasModulate.new()
 	night.name = "NightModulate"
-	night.color = Color("#9aa4c0")
+	night.color = Config.NIGHT_TINT if Config.NIGHT_MODE else Config.DAY_TINT
 	add_child(night)
 
 
 func _build_camera() -> void:
 	camera = Camera2D.new()
 	camera.name = "Camera"
+	camera.zoom = _target_zoom()
 	add_child(camera)
+
+
+## Schritt 3 (T3.1.1): Zoom setzt VIEW_WIDTH_M Meter als Sichtbreite
+## (Original zeigt ~10-25 m, kein Ganzstadt-Pac-Man-Blick).
+func _target_zoom() -> Vector2:
+	var vp: float = get_viewport().get_visible_rect().size.x
+	var z: float = vp / (Config.VIEW_WIDTH_M * Config.PX_PER_M)
+	return Vector2(z, z)
 
 
 func _build_modules() -> void:
@@ -255,7 +264,7 @@ func _create_car() -> void:
 	car.set_script(load("res://scripts/car.gd"))
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
-	rect.size = Vector2(48, 24)
+	rect.size = Config.CAR_SIZE
 	shape.shape = rect
 	car.add_child(shape)
 	car.position = Vector2(150.0, 0.0)

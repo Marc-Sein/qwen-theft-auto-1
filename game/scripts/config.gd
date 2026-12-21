@@ -48,3 +48,12 @@ const POLICE_SPAWN_MAX_DIST := 800.0
 
 # Auto-Zugang
 const CAR_ENTER_RANGE := 70.0
+
+# Schritt 3 (PLAN3 D7/D8): Massstab & Kamera-Fundament
+const PX_PER_M := 7.5                 # 1 m = 7.5 px (Welt-Skalierung)
+const VIEW_WIDTH_M := 22.0            # Ziel-Sichtbreite Meter (Original-Fuehlgang)
+const CAR_SIZE := Vector2(33.0, 15.0) # 4.4 x 2 m
+const PED_SIZE := Vector2(13.0, 13.0) # ~1.7 m
+const NIGHT_MODE := false             # Tag-Standard (D7); true = Nacht-Variante
+const DAY_TINT := Color("#fff6e5")    # warmer Tages-Tint (CanvasModulate)
+const NIGHT_TINT := Color("#9aa4c0")  # Nacht-Tint (ART.md-D2)
