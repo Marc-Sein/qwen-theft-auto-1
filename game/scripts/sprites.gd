@@ -30,26 +30,54 @@ static func _outline(img: Image, x0: int, y0: int, w: int, h: int, color: Color)
 
 
 static func player_sprite() -> ImageTexture:
+	# Schritt 3 (T3.4): On-Foot-Sprite wie im Original: Schultern/
+	# Torso + Kopf (Draft) + Arme, Draufsicht, 24x24.
 	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
-	_rect(img, 0, 0, 24, 24, _c(0x44aa88))
-	_outline(img, 0, 0, 24, 24, _c(0x0d1a16))
+	var shirt: Color = _c(0x2266cc)
+	var skin: Color = _c(0xe8c090)
+	var dark: Color = _c(0x0d1a16)
+	_rect(img, 6, 8, 12, 12, shirt)          # Torso/Schultern.
+	_rect(img, 8, 6, 8, 8, skin)             # Kopf ( Draufsicht ).
+	_rect(img, 4, 9, 3, 8, skin)             # linker Arm.
+	_rect(img, 17, 9, 3, 8, skin)            # rechter Arm.
+	_rect(img, 8, 18, 8, 4, _c(0x223044))    # Hose/Beine.
+	_outline(img, 0, 0, 24, 24, dark)
 	return ImageTexture.create_from_image(img)
 
 
 static func car_sprite() -> ImageTexture:
+	# Schritt 3 (T3.4): Draufsicht-Auto wie im Original: Karosserie,
+	# Windschutz (hell), Dach, Schlussleuchten, Scheinwerfer.
 	var img := Image.create(48, 24, false, Image.FORMAT_RGBA8)
-	_rect(img, 0, 0, 48, 24, _c(0xcc4444))
-	# Windschutzscheibe (vorderer Drittel) + Dachlinie, Outline zuletzt.
-	_rect(img, 30, 4, 12, 16, _c(0x7a1f1f))
-	_rect(img, 8, 6, 20, 12, _c(0xb03838))
+	var body: Color = _c(0xcc2233)
+	var body_dark: Color = _c(0x8a1622)
+	var glass: Color = _c(0x9fd8e8)
+	_rect(img, 0, 0, 48, 24, body)
+	_rect(img, 0, 16, 48, 8, body_dark)      # Seitenschatten.
+	_rect(img, 30, 5, 10, 14, glass)         # Windschutzscheibe.
+	_rect(img, 12, 6, 16, 12, body_dark)     # Dach/Motorhaube-Kanten.
+	_rect(img, 44, 3, 3, 4, _c(0xffe9a0))    # Scheinwerfer front.
+	_rect(img, 44, 17, 3, 4, _c(0xffe9a0))
+	_rect(img, 1, 3, 3, 4, _c(0xff6644))     # Schlussleuchten.
+	_rect(img, 1, 17, 3, 4, _c(0xff6644))
 	_outline(img, 0, 0, 48, 24, _c(0x200a0a))
 	return ImageTexture.create_from_image(img)
 
 
-static func traffic_sprite() -> ImageTexture:
+static func traffic_sprite(variant: int = 0) -> ImageTexture:
+	# Schritt 3 (T3.4): Traffic in Original-Listen-Farben (rot/blau/
+	# gruen/gelb), gleiche Draufsicht-Detailstruktur wie car_sprite.
 	var img := Image.create(40, 20, false, Image.FORMAT_RGBA8)
-	_rect(img, 1, 1, 38, 18, _c(0x7755cc))
-	_rect(img, 24, 4, 10, 12, _c(0x3a2a66))
+	var bodies := [
+		_c(0xcc4444), _c(0x2266cc), _c(0x33aa55), _c(0xccaa22),
+	]
+	var body: Color = bodies[variant % 4]
+	var dark: Color = body.darkened(0.35)
+	var glass: Color = _c(0x9fd8e8)
+	_rect(img, 1, 1, 38, 18, body)
+	_rect(img, 1, 13, 38, 6, dark)
+	_rect(img, 25, 4, 8, 12, glass)
+	_rect(img, 10, 5, 12, 10, dark)
 	_outline(img, 0, 0, 40, 20, _c(0x1a1030))
 	return ImageTexture.create_from_image(img)
 
@@ -71,9 +99,17 @@ static func police_siren_sprite() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-static func ped_sprite() -> ImageTexture:
+static func ped_sprite(variant: int = 0) -> ImageTexture:
+	# Schritt 3 (T3.4): Ped-Draufsicht: Kopf + Shirt, varyierende
+	# Shirt-Farbe pro Variante.
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
-	_rect(img, 0, 0, 8, 8, _c(0xddcc55))
+	var shirts := [
+		_c(0xddcc55), _c(0xcc5533), _c(0x44aa88), _c(0x8866cc),
+	]
+	var shirt: Color = shirts[variant % 4]
+	_rect(img, 1, 3, 6, 5, shirt)            # Schultern/Torso.
+	_rect(img, 2, 1, 4, 4, _c(0xe8c090))     # Kopf.
+	_rect(img, 2, 6, 4, 2, _c(0x223044))     # Hose.
 	_outline(img, 0, 0, 8, 8, _c(0x2a2410))
 	return ImageTexture.create_from_image(img)
 

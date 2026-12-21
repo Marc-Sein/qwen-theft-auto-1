@@ -19,7 +19,7 @@ var _u := 0.0                # Parameter 0..1 entlang a->b
 func _ready() -> void:
 	vis = Sprite2D.new()
 	vis.name = "TrafficVis"
-	vis.texture = Sprites.traffic_sprite()
+	vis.texture = Sprites.traffic_sprite(randi() % 4)
 	add_child(vis)
 	if net != null and net.edges.size() > 0:
 		_edge = randi() % net.edges.size()

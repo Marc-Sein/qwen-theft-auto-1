@@ -18,7 +18,7 @@ var vis: Sprite2D
 func _ready() -> void:
 	vis = Sprite2D.new()
 	vis.name = "PedVis"
-	vis.texture = Sprites.ped_sprite()
+	vis.texture = Sprites.ped_sprite(randi() % 4)
 	add_child(vis)
 	_pick_dir()
 
