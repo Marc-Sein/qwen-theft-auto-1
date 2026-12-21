@@ -80,37 +80,29 @@ func _add_strip(left: PackedVector2Array, right: PackedVector2Array,
 ## Erd-Basis pro Block (unten, unter Gehweg-Strips), damit keine
 ## Default-Clear-Farbe zwischen Strassen und Gebaeuden sichtbar ist.
 func _build_grounds() -> void:
-	for c in net.block_centers():
-		var ground := ColorRect.new()
-		ground.color = Cfg.pal("ground")
-		ground.size = Vector2(230.0, 230.0)
-		ground.position = c - ground.size / 2.0
-		ground.pivot_offset = ground.size / 2.0
-		ground.rotation = _street_angle(c)
-		ground.light_mask = 0
-		add_child(ground)
+	for j in range(RoadNet.BLOCKS):
+		for i in range(RoadNet.BLOCKS):
+			var c: Vector2 = net.block_centers()[j * RoadNet.BLOCKS + i]
+			var ground := ColorRect.new()
+			ground.color = Cfg.pal("ground")
+			ground.size = Vector2(230.0, 230.0)
+			ground.position = c - ground.size / 2.0
+			ground.pivot_offset = ground.size / 2.0
+			ground.rotation = _block_angle(i, j)
+			ground.light_mask = 0
+			add_child(ground)
 
 
-## Winkel der nächstgelegenen Straße zum Block-Zentrum: Häuser
-## folgen der Street-Richtung statt starr achsenparallel (User-
-## Feedback: "Strassen schief, houses gerade = crazy").
-func _street_angle(c: Vector2) -> float:
-	var best_d := 1e18
-	var best_e: Dictionary = {}
-	var best_t := 0.0
-	for ei in range(net.edges.size()):
-		var e: Dictionary = net.edges[ei]
-		var pts: PackedVector2Array = net.edge_points(e, 12)
-		for i in range(pts.size()):
-			var d: float = c.distance_squared_to(pts[i])
-			if d < best_d:
-				best_d = d
-				best_e = e
-				best_t = float(i) / float(pts.size() - 1)
-	if best_e.is_empty():
-		return 0.0
-	var tan: Vector2 = net.tangent_at(best_e, best_t)
-	return atan2(tan.y, tan.x)
+## Block-Winkel: Horizontal-Chord der Oberkante des Raster-Blocks
+## (Node(i,j) -> Node(i+1,j)). Häuser/Ground/Parks folgen damit der
+## lokalen Street-Ausrichtung statt random "nextgelegener Edge"
+## (User-Feedback: random passt nicht zu den Strassen).
+func _block_angle(i: int, j: int) -> float:
+	var n := RoadNet.BLOCKS + 1
+	var a: Vector2 = net.nodes[j * n + i]
+	var b: Vector2 = net.nodes[j * n + i + 1]
+	var d := b - a
+	return atan2(d.y, d.x)
 
 
 func _build_blocks() -> void:
@@ -124,12 +116,12 @@ func _build_blocks() -> void:
 			idx += 1
 			var park := (i * 7 + j * 3) % 7 == 0
 			if park:
-				_build_park(c)
+				_build_park(c, i, j)
 			else:
-				_build_building(c)
+				_build_building(c, i, j)
 
 
-func _build_building(c: Vector2) -> void:
+func _build_building(c: Vector2, i: int, j: int) -> void:
 	var building := StaticBody2D.new()
 	building.position = c
 	var shape := CollisionShape2D.new()
@@ -141,18 +133,18 @@ func _build_building(c: Vector2) -> void:
 	vis.texture = Sprites.building_sprite(int(abs(c.x / RoadNet.PITCH)) % 3)
 	# Häuser folgen der Street-Richtung (User-Feedback); Collision
 	# bleibt achsenparallel fuer stabile Player-Stopps.
-	vis.rotation = _street_angle(c)
+	vis.rotation = _block_angle(i, j)
 	# Licht-Pass sparen: Gebäude werden nicht beleuchtet (FPS-Gate).
 	vis.light_mask = 0
 	building.add_child(vis)
 	add_child(building)
 
 
-func _build_park(c: Vector2) -> void:
+func _build_park(c: Vector2, i: int, j: int) -> void:
 	# Park-Wrapper rotiert mit der Street: Gras + Bäume folgen.
 	var wrap := Node2D.new()
 	wrap.position = c
-	wrap.rotation = _street_angle(c)
+	wrap.rotation = _block_angle(i, j)
 	add_child(wrap)
 	var grass := TextureRect.new()
 	grass.texture = Tex.grass_tile(64)
