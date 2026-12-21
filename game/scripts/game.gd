@@ -3,6 +3,7 @@ extends Node2D
 const Config := preload("res://scripts/config.gd")
 const Sprites := preload("res://scripts/sprites.gd")
 const Sounds := preload("res://scripts/sounds.gd")
+const RoadNet := preload("res://scripts/road_network.gd")
 
 ## Phase 2.2 — Orchestration: _ready, Input-Routing, Test-Modi-Dispatch.
 ## Fach-Module: hud.gd / wanted.gd / combat.gd. Tunables: config.gd.
@@ -110,6 +111,8 @@ func _ready() -> void:
 	elif OS.get_environment("QTA_SOUNDTEST") == "1":
 		_test_mode = "sound"
 		_sound_test()
+	elif OS.get_environment("QTA_ROADTEST") == "1":
+		_road_test()
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 		get_tree().create_timer(0.8).timeout.connect(_audio_cue)
@@ -182,6 +185,35 @@ func _sound_test() -> void:
 		print("SOUND[", c[0], "] bytes=", wav.data.size() if wav else 0, " ok=", valid)
 	var result := "PASS" if ok else "FAIL"
 	print("SOUNDTEST: result=", result)
+	get_tree().quit()
+
+
+## ROADTEST-Modus (T3.2.1): Network konnektiv + keine Degenerat-Edges.
+func _road_test() -> void:
+	var net := RoadNet.new()
+	net.build()
+	var n: int = net.nodes.size()
+	var seen := {}
+	seen[0] = true
+	var stack := [0]
+	while not stack.is_empty():
+		var cur: int = stack.pop_back()
+		for idx in net.edges_at(cur):
+			var e: Dictionary = net.edges[idx]
+			var other: int = e.b if e.a == cur else e.a
+			if not seen.has(other):
+				seen[other] = true
+				stack.append(other)
+	var ok := seen.size() == n
+	var degen := 0
+	for e in net.edges:
+		if (net.nodes[e.b] - net.nodes[e.a]).length() < 100.0:
+			degen += 1
+	if degen > 0:
+		ok = false
+	var result := "PASS" if ok else "FAIL"
+	print("ROADTEST: nodes=", n, " edges=", net.edges.size(),
+		" connected=", seen.size(), " degen=", degen, " result=", result)
 	get_tree().quit()
 
 
