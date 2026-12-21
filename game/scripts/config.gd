@@ -65,14 +65,14 @@ const PAL_DAY := {
 	"cross": "#efead8", "edge": "#8d8768",
 	"bld_a": "#9aa8b8", "bld_b": "#8b9aac", "bld_c": "#a8b4c2",
 	"win_dark": "#2c3a4a", "win_lit": "#ffd23f", "win_cold": "#35e0e0",
-	"roof": "#6c7a8c",
+	"roof": "#6c7a8c", "grass": "#6aa04c",
 }
 const PAL_NIGHT := {
 	"asphalt": "#1a2030", "sidewalk": "#2a3040", "mark": "#c8b060",
 	"cross": "#d8d8c8", "edge": "#3a4456",
 	"bld_a": "#232c3d", "bld_b": "#263042", "bld_c": "#1f2736",
 	"win_dark": "#141a26", "win_lit": "#ffd23f", "win_cold": "#35e0e0",
-	"roof": "#313d52",
+	"roof": "#313d52", "grass": "#2f5a3a",
 }
 
 static func pal(key: String) -> Color:

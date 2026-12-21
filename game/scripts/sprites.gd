@@ -130,6 +130,22 @@ static func objective_sprite() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+static func tree_sprite() -> ImageTexture:
+	# Schritt 3: Baum fuer Parks (Kronen-Kreis + Stamm + Highlight).
+	var img := Image.create(48, 48, false, Image.FORMAT_RGBA8)
+	_rect(img, 21, 34, 6, 12, _c(0x6a4a2a))  # Stamm.
+	var center := Vector2(24, 22)
+	for y in range(48):
+		for x in range(48):
+			var d := (Vector2(x, y) - center).length()
+			if d <= 18.0:
+				img.set_pixel(x, y, _c(0x3f8a3a))
+			elif d <= 20.0:
+				img.set_pixel(x, y, _c(0x2a5a26))
+	_rect(img, 15, 12, 7, 5, _c(0x5aa04c))  # Licht-Kante.
+	return ImageTexture.create_from_image(img)
+
+
 static func lamp_glow_sprite() -> ImageTexture:
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 	var center := Vector2(32, 32)

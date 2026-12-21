@@ -1,74 +1,85 @@
 extends Node2D
-## Phase 3 — Prozedurale Stadt. Phase 2.3: Sprite-Visuals, Licht-Pool,
-## Straßen-Details (markings.gd).
+## Phase 3 (T3.2.2): Irregular-Stadt auf dem Road-Network: kurvrige
+## Straßen-Ribbons (Gehweg, Asphalt, weiße Randlinien, gelbe Mittel-
+## Striche), Gebaeude in Blocks, Parks mit Baeumen. Light-Pool bleibt.
 
-const BLOCKS := 8            # Blöcke pro Achse
-const PITCH := 260.0
 const ROAD_W := 60.0
-const BUILDING_SIZE := 200.0
-# Farben via Config.pal (Tag-Standard / Nacht-Variante, ART.md v2).
-const LAMP_POOL := 3         # Max aktive PointLight2D (FPS-Gate >=55)
+const SW := 15.0                  # Gehweg-Streifen pro Seite
+const BUILDING_SIZE := 170.0
+const DASH_STEP := 48.0
+const DASH_LEN := 24.0
+const LAMP_POOL := 3              # Max aktive PointLight2D (FPS-Gate)
 const LAMP_RANGE := 300.0
 
 const Sprites := preload("res://scripts/sprites.gd")
-## Direct-Preload: class_name-Register fehlt bei Laufzeit-Load.
 const Cfg := preload("res://scripts/config.gd")
+const RoadNet := preload("res://scripts/road_network.gd")
 
-var focus: Node2D            # Kamera-Fokus (setzt game.gd)
+var focus: Node2D                 # Kamera-Fokus (setzt game.gd)
+var net := RoadNet.new()
 var _lamps: Array = []
 var _lamp_spots: Array = []
 
 
 func _ready() -> void:
-	_build()
+	net.build()
+	var ribbon := Ribbon.new()
+	ribbon.net = net
+	ribbon.name = "Roads"
+	add_child(ribbon)
+	_build_blocks()
 	_build_lights()
 
 
-func _build() -> void:
-	var half := BLOCKS * PITCH / 2.0 + ROAD_W / 2.0
-	var asphalt := ColorRect.new()
-	asphalt.color = Cfg.pal("asphalt")
-	asphalt.size = Vector2(half * 2.0, half * 2.0)
-	asphalt.position = Vector2(-half, -half)
-	add_child(asphalt)
+func _build_blocks() -> void:
+	var centers := net.block_centers()
+	var idx := 0
+	for j in range(RoadNet.BLOCKS):
+		for i in range(RoadNet.BLOCKS):
+			var c: Vector2 = centers[idx]
+			idx += 1
+			var park := (i * 7 + j * 3) % 7 == 0
+			if park:
+				_build_park(c)
+			else:
+				_build_building(c)
 
-	for k in range(-BLOCKS / 2, BLOCKS / 2):
-		for j in range(-BLOCKS / 2, BLOCKS / 2):
-			var center := Vector2((k + 0.5) * PITCH, (j + 0.5) * PITCH)
 
-			var sidewalk := ColorRect.new()
-			sidewalk.color = Cfg.pal("sidewalk")
-			sidewalk.size = Vector2(PITCH - ROAD_W, PITCH - ROAD_W)
-			sidewalk.position = center - sidewalk.size / 2.0
-			add_child(sidewalk)
+func _build_building(c: Vector2) -> void:
+	var building := StaticBody2D.new()
+	building.position = c
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(BUILDING_SIZE, BUILDING_SIZE)
+	shape.shape = rect
+	building.add_child(shape)
+	var vis := Sprite2D.new()
+	vis.texture = Sprites.building_sprite(int(abs(c.x / RoadNet.PITCH)) % 3)
+	# Licht-Pass sparen: Gebäude werden nicht beleuchtet (FPS-Gate).
+	vis.light_mask = 0
+	building.add_child(vis)
+	add_child(building)
 
-			var building := StaticBody2D.new()
-			building.position = center
-			var shape := CollisionShape2D.new()
-			var rect := RectangleShape2D.new()
-			rect.size = Vector2(BUILDING_SIZE, BUILDING_SIZE)
-			shape.shape = rect
-			building.add_child(shape)
 
-			var vis := Sprite2D.new()
-			vis.texture = Sprites.building_sprite((k + j + 100) % 3)
-			# Licht-Pass sparen: Gebäude werden nicht beleuchtet
-			# (FPS-Gate), nur Straße + Entities tragen Licht.
-			vis.light_mask = 0
-			building.add_child(vis)
-			add_child(building)
-
-	var markings := Node2D.new()
-	markings.name = "Markings"
-	markings.set_script(load("res://scripts/markings.gd"))
-	markings.light_mask = 0
-	add_child(markings)
+func _build_park(c: Vector2) -> void:
+	var grass := ColorRect.new()
+	grass.color = Cfg.pal("grass")
+	grass.size = Vector2(220.0, 220.0)
+	grass.position = c - grass.size / 2.0
+	grass.light_mask = 0
+	add_child(grass)
+	for k in range(4):
+		var tree := Sprite2D.new()
+		tree.texture = Sprites.tree_sprite()
+		tree.position = c + Vector2(-70.0 + float(k) * 45.0,
+			-40.0 + float(k % 2) * 80.0)
+		tree.light_mask = 0
+		add_child(tree)
 
 
 func _build_lights() -> void:
-	for k in range(-BLOCKS / 2, BLOCKS / 2 + 1):
-		for j in range(-BLOCKS / 2, BLOCKS / 2 + 1):
-			_lamp_spots.append(Vector2(k * PITCH, j * PITCH))
+	for p in net.nodes:
+		_lamp_spots.append(p)
 	var tex := Sprites.lamp_glow_sprite()
 	for i in range(LAMP_POOL):
 		var l := PointLight2D.new()
@@ -95,3 +106,45 @@ func update_lights() -> void:
 			_lamps[i].position = order[i]
 		else:
 			_lamps[i].enabled = false
+
+
+## Kurvrige Straßen-Ribbons: Gehweg, Asphalt, weiße Randlinien,
+## gelbe Mittel-Striche. Bezier-Polylines, keine nackten Boxen.
+class Ribbon extends Node2D:
+	const ROAD_W := 60.0
+	const SW := 15.0
+	const DASH_STEP := 48.0
+	const DASH_LEN := 24.0
+	const Cfg := preload("res://scripts/config.gd")
+
+	var net: RefCounted
+
+	func _draw() -> void:
+		for ei in range(net.edges.size()):
+			var e: Dictionary = net.edges[ei]
+			draw_polyline(net.edge_points(e), Cfg.pal("sidewalk"),
+				ROAD_W + 2.0 * SW)
+		for ei in range(net.edges.size()):
+			var e: Dictionary = net.edges[ei]
+			draw_polyline(net.edge_points(e), Cfg.pal("asphalt"), ROAD_W)
+		for ei in range(net.edges.size()):
+			var e: Dictionary = net.edges[ei]
+			var pts: PackedVector2Array = net.edge_points(e)
+			var left := PackedVector2Array()
+			var right := PackedVector2Array()
+			for i in range(pts.size()):
+				var t := float(i) / float(pts.size() - 1)
+				var tan: Vector2 = net.tangent_at(e, t)
+				var perp := Vector2(-tan.y, tan.x)
+				left.append(pts[i] + perp * (ROAD_W / 2.0 - 1.5))
+				right.append(pts[i] - perp * (ROAD_W / 2.0 - 1.5))
+			draw_polyline(left, Cfg.pal("cross"), 2.0)
+			draw_polyline(right, Cfg.pal("cross"), 2.0)
+			var len: float = (net.nodes[e.b] - net.nodes[e.a]).length()
+			var steps := int(len / DASH_STEP)
+			for s in range(steps):
+				var t0 := float(s) * DASH_STEP / len
+				var t1 := minf(t0 + DASH_LEN / len, 1.0)
+				draw_polyline(PackedVector2Array([
+					net.point_at(e, t0), net.point_at(e, (t0 + t1) * 0.5),
+					net.point_at(e, t1)]), Cfg.pal("mark"), 3.0)
