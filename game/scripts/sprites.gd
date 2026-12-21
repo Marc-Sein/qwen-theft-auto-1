@@ -56,6 +56,8 @@ static func car_sprite() -> ImageTexture:
 	_rect(img, 0, 16, 48, 8, body_dark)      # Seitenschatten.
 	_rect(img, 30, 5, 10, 14, glass)         # Windschutzscheibe.
 	_rect(img, 12, 6, 16, 12, body_dark)     # Dach/Motorhaube-Kanten.
+	_rect(img, 18, 9, 6, 6, _c(0xe8c090))    # Fahrer-Kopf (Draufsicht).
+	_rect(img, 18, 14, 6, 2, _c(0x223044))   # Fahrer-Schultern.
 	_rect(img, 44, 3, 3, 4, _c(0xffe9a0))    # Scheinwerfer front.
 	_rect(img, 44, 17, 3, 4, _c(0xffe9a0))
 	_rect(img, 1, 3, 3, 4, _c(0xff6644))     # Schlussleuchten.
@@ -78,6 +80,7 @@ static func traffic_sprite(variant: int = 0) -> ImageTexture:
 	_rect(img, 1, 13, 38, 6, dark)
 	_rect(img, 25, 4, 8, 12, glass)
 	_rect(img, 10, 5, 12, 10, dark)
+	_rect(img, 14, 7, 5, 5, _c(0xe8c090))    # Fahrer-Kopf.
 	_outline(img, 0, 0, 40, 20, _c(0x1a1030))
 	return ImageTexture.create_from_image(img)
 
@@ -99,17 +102,18 @@ static func police_siren_sprite() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-static func ped_sprite(variant: int = 0) -> ImageTexture:
-	# Schritt 3 (T3.4): Ped-Draufsicht: Kopf + Shirt, varyierende
-	# Shirt-Farbe pro Variante.
+static func ped_sprite(variant: int = 0, frame: int = 0) -> ImageTexture:
+	# Schritt 3 (T3.4/T3.4.3): Ped-Draufsicht: Kopf + Shirt,
+	# varyierende Shirt-Farbe; frame=1 wackelt (Bob) fuer Walk-Anim.
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	var shirts := [
 		_c(0xddcc55), _c(0xcc5533), _c(0x44aa88), _c(0x8866cc),
 	]
 	var shirt: Color = shirts[variant % 4]
-	_rect(img, 1, 3, 6, 5, shirt)            # Schultern/Torso.
-	_rect(img, 2, 1, 4, 4, _c(0xe8c090))     # Kopf.
-	_rect(img, 2, 6, 4, 2, _c(0x223044))     # Hose.
+	var bob := 1 if frame % 2 == 1 else 0
+	_rect(img, 1, 3 + bob, 6, 5, shirt)       # Schultern/Torso.
+	_rect(img, 2, 1 + bob, 4, 4, _c(0xe8c090))  # Kopf.
+	_rect(img, 2, 6, 4, 2, _c(0x223044))      # Hose (steht still).
 	_outline(img, 0, 0, 8, 8, _c(0x2a2410))
 	return ImageTexture.create_from_image(img)
 
