@@ -82,14 +82,23 @@ static func building_sprite(variant: int) -> ImageTexture:
 	var img := Image.create(200, 200, false, Image.FORMAT_RGBA8)
 	var base: Color = Cfg.pal(["bld_a", "bld_b", "bld_c"][variant % 3])
 	_rect(img, 0, 0, 200, 200, base)
-	# Fenster-Raster 5x5; lit-Fenster deterministisch <= 20%.
-	for y in range(5):
-		for x in range(5):
+	# Farbband (Akzentstreifen) unten wie im Original.
+	_rect(img, 0, 178, 200, 8, Cfg.pal("roof"))
+	# Fenster-Raster 4x4 mit hellem Rahmen + dunklem Glas (hoher
+	# Kontrast, damit Fassaden auch bei Zoom lesbar sind).
+	var frame: Color = base.lightened(0.25)
+	for y in range(4):
+		for x in range(4):
+			var fx := 16 + x * 46
+			var fy := 16 + y * 40
+			_rect(img, fx - 2, fy - 2, 40, 34, frame)
 			var lit := (x * 3 + y * 7 + variant * 2) % 5 == 0
 			var wc: Color = Cfg.pal("win_lit") if lit else Cfg.pal("win_dark")
-			_rect(img, 14 + x * 36, 14 + y * 34, 12, 16, wc)
+			_rect(img, fx, fy, 36, 30, wc)
+			if (x + y + variant) % 4 == 3:
+				_rect(img, fx + 10, fy + 30, 16, 6, Cfg.pal("roof"))
 	# Dachkante oben.
-	_rect(img, 0, 0, 200, 3, Cfg.pal("roof"))
+	_rect(img, 0, 0, 200, 4, Cfg.pal("roof"))
 	_outline(img, 0, 0, 200, 200, _c(0x10141c))
 	return ImageTexture.create_from_image(img)
 

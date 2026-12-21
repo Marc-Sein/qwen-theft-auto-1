@@ -4,6 +4,7 @@ const Config := preload("res://scripts/config.gd")
 const Sprites := preload("res://scripts/sprites.gd")
 const Sounds := preload("res://scripts/sounds.gd")
 const RoadNet := preload("res://scripts/road_network.gd")
+const Tex := preload("res://scripts/textures.gd")
 
 ## Phase 2.2 — Orchestration: _ready, Input-Routing, Test-Modi-Dispatch.
 ## Fach-Module: hud.gd / wanted.gd / combat.gd. Tunables: config.gd.
@@ -113,6 +114,8 @@ func _ready() -> void:
 		_sound_test()
 	elif OS.get_environment("QTA_ROADTEST") == "1":
 		_road_test()
+	elif OS.get_environment("QTA_TEXTURETEST") == "1":
+		_texture_test()
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
 		get_tree().create_timer(0.8).timeout.connect(_audio_cue)
@@ -185,6 +188,24 @@ func _sound_test() -> void:
 		print("SOUND[", c[0], "] bytes=", wav.data.size() if wav else 0, " ok=", valid)
 	var result := "PASS" if ok else "FAIL"
 	print("SOUNDTEST: result=", result)
+	get_tree().quit()
+
+
+## TEXTURETEST-Modus (T3.3.1): Tiles nicht-leer + erwartete Groesse.
+func _texture_test() -> void:
+	var checks := [
+		["asphalt", Tex.asphalt_tile(64), 64],
+		["sidewalk", Tex.sidewalk_tile(64), 64],
+		["grass", Tex.grass_tile(64), 64],
+	]
+	var ok := true
+	for c in checks:
+		var img: Image = c[1].get_image()
+		var valid := img != null and img.get_width() == int(c[2])
+		if not valid:
+			ok = false
+		print("TEXTURE[", c[0], "] ok=", valid)
+	print("TEXTURETEST: result=", "PASS" if ok else "FAIL")
 	get_tree().quit()
 
 

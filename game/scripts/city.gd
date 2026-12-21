@@ -13,6 +13,7 @@ const LAMP_RANGE := 300.0
 
 const Sprites := preload("res://scripts/sprites.gd")
 const Cfg := preload("res://scripts/config.gd")
+const Tex := preload("res://scripts/textures.gd")
 const RoadNet := preload("res://scripts/road_network.gd")
 
 var focus: Node2D                 # Kamera-Fokus (setzt game.gd)
@@ -23,12 +24,56 @@ var _lamp_spots: Array = []
 
 func _ready() -> void:
 	net.build()
+	_build_road_textures()
 	var ribbon := Ribbon.new()
 	ribbon.net = net
 	ribbon.name = "Roads"
 	add_child(ribbon)
 	_build_blocks()
 	_build_lights()
+
+
+## Texturierte Stragen-Streifen als Polygon2D (UV = Welt-Koordinaten /
+## Tile-Groesse): Gehwegbreites Streifenband + Asphaltband pro Edge.
+func _build_road_textures() -> void:
+	var tex_side := Tex.sidewalk_tile(64)
+	var tex_asp := Tex.asphalt_tile(64)
+	for ei in range(net.edges.size()):
+		var e: Dictionary = net.edges[ei]
+		var pts: PackedVector2Array = net.edge_points(e, 24)
+		var l_side := PackedVector2Array()
+		var r_side := PackedVector2Array()
+		var l_asp := PackedVector2Array()
+		var r_asp := PackedVector2Array()
+		for i in range(pts.size()):
+			var t := float(i) / float(pts.size() - 1)
+			var tan: Vector2 = net.tangent_at(e, t)
+			var perp := Vector2(-tan.y, tan.x)
+			l_side.append(pts[i] + perp * (ROAD_W / 2.0 + SW))
+			r_side.append(pts[i] - perp * (ROAD_W / 2.0 + SW))
+			l_asp.append(pts[i] + perp * (ROAD_W / 2.0))
+			r_asp.append(pts[i] - perp * (ROAD_W / 2.0))
+		_add_strip(l_side, r_side, tex_side, 64.0)
+		_add_strip(l_asp, r_asp, tex_asp, 64.0)
+
+
+func _add_strip(left: PackedVector2Array, right: PackedVector2Array,
+		tex: ImageTexture, tile: float) -> void:
+	var poly := PackedVector2Array()
+	var uv := PackedVector2Array()
+	for p in left:
+		poly.append(p)
+		uv.append(Vector2(p.x / tile, p.y / tile))
+	for i in range(right.size() - 1, -1, -1):
+		var p: Vector2 = right[i]
+		poly.append(p)
+		uv.append(Vector2(p.x / tile, p.y / tile))
+	var pg := Polygon2D.new()
+	pg.polygon = poly
+	pg.uv = uv
+	pg.texture = tex
+	pg.light_mask = 0
+	add_child(pg)
 
 
 func _build_blocks() -> void:
@@ -62,8 +107,9 @@ func _build_building(c: Vector2) -> void:
 
 
 func _build_park(c: Vector2) -> void:
-	var grass := ColorRect.new()
-	grass.color = Cfg.pal("grass")
+	var grass := TextureRect.new()
+	grass.texture = Tex.grass_tile(64)
+	grass.stretch_mode = TextureRect.STRETCH_TILE
 	grass.size = Vector2(220.0, 220.0)
 	grass.position = c - grass.size / 2.0
 	grass.light_mask = 0
@@ -120,13 +166,9 @@ class Ribbon extends Node2D:
 	var net: RefCounted
 
 	func _draw() -> void:
-		for ei in range(net.edges.size()):
-			var e: Dictionary = net.edges[ei]
-			draw_polyline(net.edge_points(e), Cfg.pal("sidewalk"),
-				ROAD_W + 2.0 * SW)
-		for ei in range(net.edges.size()):
-			var e: Dictionary = net.edges[ei]
-			draw_polyline(net.edge_points(e), Cfg.pal("asphalt"), ROAD_W)
+		# Asph/Gehweg kommen als texturierte Polygon2D-Strips (Kinder
+		# dieses Nodes hier nicht: sie sind Geschwister). Hier nur noch
+		# Randlinien + Mittelstriche obendrauf.
 		for ei in range(net.edges.size()):
 			var e: Dictionary = net.edges[ei]
 			var pts: PackedVector2Array = net.edge_points(e)
