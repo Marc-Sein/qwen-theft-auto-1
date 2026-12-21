@@ -85,8 +85,32 @@ func _build_grounds() -> void:
 		ground.color = Cfg.pal("ground")
 		ground.size = Vector2(230.0, 230.0)
 		ground.position = c - ground.size / 2.0
+		ground.pivot_offset = ground.size / 2.0
+		ground.rotation = _street_angle(c)
 		ground.light_mask = 0
 		add_child(ground)
+
+
+## Winkel der nächstgelegenen Straße zum Block-Zentrum: Häuser
+## folgen der Street-Richtung statt starr achsenparallel (User-
+## Feedback: "Strassen schief, houses gerade = crazy").
+func _street_angle(c: Vector2) -> float:
+	var best_d := 1e18
+	var best_e: Dictionary = {}
+	var best_t := 0.0
+	for ei in range(net.edges.size()):
+		var e: Dictionary = net.edges[ei]
+		var pts: PackedVector2Array = net.edge_points(e, 12)
+		for i in range(pts.size()):
+			var d: float = c.distance_squared_to(pts[i])
+			if d < best_d:
+				best_d = d
+				best_e = e
+				best_t = float(i) / float(pts.size() - 1)
+	if best_e.is_empty():
+		return 0.0
+	var tan: Vector2 = net.tangent_at(best_e, best_t)
+	return atan2(tan.y, tan.x)
 
 
 func _build_blocks() -> void:
@@ -115,6 +139,9 @@ func _build_building(c: Vector2) -> void:
 	building.add_child(shape)
 	var vis := Sprite2D.new()
 	vis.texture = Sprites.building_sprite(int(abs(c.x / RoadNet.PITCH)) % 3)
+	# Häuser folgen der Street-Richtung (User-Feedback); Collision
+	# bleibt achsenparallel fuer stabile Player-Stopps.
+	vis.rotation = _street_angle(c)
 	# Licht-Pass sparen: Gebäude werden nicht beleuchtet (FPS-Gate).
 	vis.light_mask = 0
 	building.add_child(vis)
@@ -122,20 +149,25 @@ func _build_building(c: Vector2) -> void:
 
 
 func _build_park(c: Vector2) -> void:
+	# Park-Wrapper rotiert mit der Street: Gras + Bäume folgen.
+	var wrap := Node2D.new()
+	wrap.position = c
+	wrap.rotation = _street_angle(c)
+	add_child(wrap)
 	var grass := TextureRect.new()
 	grass.texture = Tex.grass_tile(64)
 	grass.stretch_mode = TextureRect.STRETCH_TILE
 	grass.size = Vector2(220.0, 220.0)
-	grass.position = c - grass.size / 2.0
+	grass.position = -grass.size / 2.0
 	grass.light_mask = 0
-	add_child(grass)
+	wrap.add_child(grass)
 	for k in range(4):
 		var tree := Sprite2D.new()
 		tree.texture = Sprites.tree_sprite()
-		tree.position = c + Vector2(-70.0 + float(k) * 45.0,
+		tree.position = Vector2(-70.0 + float(k) * 45.0,
 			-40.0 + float(k % 2) * 80.0)
 		tree.light_mask = 0
-		add_child(tree)
+		wrap.add_child(tree)
 
 
 func _build_lights() -> void:

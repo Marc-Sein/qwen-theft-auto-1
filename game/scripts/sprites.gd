@@ -110,7 +110,7 @@ static func ped_sprite(variant: int = 0, frame: int = 0) -> ImageTexture:
 		_c(0xddcc55), _c(0xcc5533), _c(0x44aa88), _c(0x8866cc),
 	]
 	var shirt: Color = shirts[variant % 4]
-	var bob := 1 if frame % 2 == 1 else 0
+	var bob := -1 if frame % 2 == 1 else 0
 	_rect(img, 1, 3 + bob, 6, 5, shirt)       # Schultern/Torso.
 	_rect(img, 2, 1 + bob, 4, 4, _c(0xe8c090))  # Kopf.
 	_rect(img, 2, 6, 4, 2, _c(0x223044))      # Hose (steht still).
