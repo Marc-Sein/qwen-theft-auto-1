@@ -40,7 +40,8 @@ func _ready() -> void:
 	_engine.stream = Sounds.engine_loop()
 	# Keine Distanz-Dämpfung (Pixels sind riesige "Meter" für die
 	# Default-Attenuation) — Peg muss im Raum ankommen.
-	_engine.max_distance = 0.0
+	# max_distance verlangt > 0 (Godot-Setter lehnt 0 ab) → großes Limit.
+	_engine.max_distance = 100000.0
 	_engine.attenuation = 0.0
 	_engine.volume_db = -8.0
 	# Loop ist auf dieser Engine-Version unzuverlaessig → Restart bei Ende
