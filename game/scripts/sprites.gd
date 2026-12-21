@@ -5,6 +5,11 @@ extends RefCounted
 ## zuletzt gezeichnet, deterministische lit-Fenster, korrekte Glow-Alpha.
 
 
+## Direct-Preload statt class_name: class_name-Register ist bei
+## preload-Ketten (car.gd -> sprites.gd) nicht rechtzeitig da.
+const Cfg := preload("res://scripts/config.gd")
+
+
 static func _c(hex: int) -> Color:
 	return Color8((hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff)
 
@@ -75,16 +80,16 @@ static func ped_sprite() -> ImageTexture:
 
 static func building_sprite(variant: int) -> ImageTexture:
 	var img := Image.create(200, 200, false, Image.FORMAT_RGBA8)
-	var base: Color = [_c(0x232c3d), _c(0x263042), _c(0x1f2736)][variant % 3]
+	var base: Color = Cfg.pal(["bld_a", "bld_b", "bld_c"][variant % 3])
 	_rect(img, 0, 0, 200, 200, base)
 	# Fenster-Raster 5x5; lit-Fenster deterministisch <= 20%.
 	for y in range(5):
 		for x in range(5):
 			var lit := (x * 3 + y * 7 + variant * 2) % 5 == 0
-			var wc: Color = _c(0xffd23f) if lit else _c(0x141a26)
+			var wc: Color = Cfg.pal("win_lit") if lit else Cfg.pal("win_dark")
 			_rect(img, 14 + x * 36, 14 + y * 34, 12, 16, wc)
 	# Dachkante oben.
-	_rect(img, 0, 0, 200, 3, _c(0x313d52))
+	_rect(img, 0, 0, 200, 3, Cfg.pal("roof"))
 	_outline(img, 0, 0, 200, 200, _c(0x10141c))
 	return ImageTexture.create_from_image(img)
 

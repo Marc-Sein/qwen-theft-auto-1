@@ -6,12 +6,13 @@ const BLOCKS := 8            # Blöcke pro Achse
 const PITCH := 260.0
 const ROAD_W := 60.0
 const BUILDING_SIZE := 200.0
-const ROAD_COLOR := Color("#1a2030")   # Nacht-Asphalt (ART.md)
-const SIDEWALK_COLOR := Color("#2a3040")
+# Farben via Config.pal (Tag-Standard / Nacht-Variante, ART.md v2).
 const LAMP_POOL := 3         # Max aktive PointLight2D (FPS-Gate >=55)
 const LAMP_RANGE := 300.0
 
 const Sprites := preload("res://scripts/sprites.gd")
+## Direct-Preload: class_name-Register fehlt bei Laufzeit-Load.
+const Cfg := preload("res://scripts/config.gd")
 
 var focus: Node2D            # Kamera-Fokus (setzt game.gd)
 var _lamps: Array = []
@@ -26,7 +27,7 @@ func _ready() -> void:
 func _build() -> void:
 	var half := BLOCKS * PITCH / 2.0 + ROAD_W / 2.0
 	var asphalt := ColorRect.new()
-	asphalt.color = ROAD_COLOR
+	asphalt.color = Cfg.pal("asphalt")
 	asphalt.size = Vector2(half * 2.0, half * 2.0)
 	asphalt.position = Vector2(-half, -half)
 	add_child(asphalt)
@@ -36,7 +37,7 @@ func _build() -> void:
 			var center := Vector2((k + 0.5) * PITCH, (j + 0.5) * PITCH)
 
 			var sidewalk := ColorRect.new()
-			sidewalk.color = SIDEWALK_COLOR
+			sidewalk.color = Cfg.pal("sidewalk")
 			sidewalk.size = Vector2(PITCH - ROAD_W, PITCH - ROAD_W)
 			sidewalk.position = center - sidewalk.size / 2.0
 			add_child(sidewalk)

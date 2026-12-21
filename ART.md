@@ -4,33 +4,29 @@
 > Outlines (dunkle 1–2 px Kontur), prozedurale Sprites via Godot-Image-API
 > (keine Asset-Downloads). Licht als Stimmungsträger, nicht als Effekt-Show.
 
-## Farbpalette (fest, Hex)
+## Farbpalette v2 (Schritt 3, D7): TAG-Standard + Nacht-Variante
 
-| Rolle | Farbe | Hex |
+> **Entscheidung D7 (Qwen4, User delegiert):** Tag ist der Standard-Look,
+> weil Tages-Lesbarkeit die Textur-Dichte trägt (Original-Nähe). Nacht bleibt
+> als Variante (`Config.NIGHT_MODE`). Alle Stadt-/Sprite-Farben laufen zentral
+> über `Config.pal(key)`; Entities (Player/Auto/Polizei/…) bleiben identisch.
+
+| Rolle (key) | TAG (Standard) | NACHT (Variante) |
 |---|---|---|
-| Asphalt (Nacht) | tiefes Blau-Grau | `#1a2030` |
-| Gehweg | kühles Grau-Blau | `#2a3040` |
-| Straßenmarkierung (Mittelstreifen) | warmes Gelb, gedimmt | `#c8b060` |
-| Zebrastreifen | warmes Weiß, gedimmt | `#d8d8c8` |
-| Gebäude Basis | dunkles Blau-Grau | `#232c3d` |
-| Gebäude Variante B/C | leicht varied | `#263042` / `#1f2736` |
-| Dachkante / Outline-Highlight | Blau-Stahl | `#313d52` |
-| Fenster dunkel | fast schwarz-blau | `#141a26` |
-| Fenster lit (warm) | gedämpftes Gelb | `#ffd23f` |
-| Fenster lit (kalt/Neon) | Cyan | `#35e0e0` |
-| Straßenlampe (Glow) | warmes Orange | `#ffb347` |
-| Neon-Akzent UI/Pickup-Weapon | Gelb | `#ffd23f` |
-| Neon-Akzent Pickup-Health | Grün | `#44cc66` |
-| Player | Türkis-Grün | `#44aa88` |
-| Player-Outline | sehr dunkel | `#0d1a16` |
-| Auto (Spieler) | Rot | `#cc4444` |
-| Auto-Outline | dunkelrot | `#200a0a` |
-| Traffic | Violett | `#7755cc` |
-| Polizei | Blau | `#2244cc` |
-| Sirene rot/blau | | `#ff2244` / `#2244ff` |
-| Fußgänger | Gelb-Beige | `#ddcc55` |
-| Bullet freundlich / feindlich | | `#aaffaa` / `#ffffaa` |
-| Nacht-Tint (CanvasModulate) | gedämpfte Blau-Stimmung | `#9aa4c0` (Multiplikator) |
+| Asphalt | `#7a7f92` | `#1a2030` |
+| Gehweg | `#c9c3a4` | `#2a3040` |
+| Mittelstreifen | `#e6c353` | `#c8b060` |
+| Zebrastreifen | `#efead8` | `#d8d8c8` |
+| Gehweg-Rand | `#8d8768` | `#3a4456` |
+| Gebäude A/B/C | `#9aa8b8` / `#8b9aac` / `#a8b4c2` | `#232c3d` / `#263042` / `#1f2736` |
+| Dachkante | `#6c7a8c` | `#313d52` |
+| Fenster dunkel | `#2c3a4a` | `#141a26` |
+| Fenster lit (warm/kalt) | `#ffd23f` / `#35e0e0` | wie Tag |
+| CanvasModulate-Tint | `#fff6e5` (warm) | `#9aa4c0` |
+
+Entities (unverändert): Player `#44aa88`, Auto `#cc4444`, Traffic `#7755cc`,
+Polizei `#2244cc`, Fußgänger `#ddcc55`, Pickups/Neon `#ffd23f`/`#44cc66`,
+Bullet `#aaffaa`/`#ffffaa`, Lamp-Glow `#ffb347`.
 
 ## Sprite-Liste (je 1 Funktion in sprites.gd, gibt ImageTexture zurück)
 
