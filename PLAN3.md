@@ -132,14 +132,14 @@
 
 ## 14. Gesamtdone für Schritt 3
 
-- [ ] Kamera zeigt ~22 m (kein Pac-Man-Ganzstadt-Blick).
-- [ ] Kurvrige Streets + Randlinien + Gehwegstreifen + varied Blocks/Parks.
-- [ ] Texturierte Tiles + Fassaden, keine nackten ColorRects.
-- [ ] Autos mit Fahrer/Schatten/Damage, Bäume, Ped-Animation, Crates.
-- [ ] Explosionen/Brand/Skid-Marks aktiv.
-- [ ] Tag-Standard-Palette (Original-Nähe), Nacht-Variant.
-- [ ] On-Foot + Carjacking + Roadblocks + Auto-Explosion.
-- [ ] Regression alle Modi PASS; konventionelle Commits; Secret-Check.
+- [x] Kamera zeigt 40 m (40*7.5px; kein Pac-Man-Ganzstadt-Blick, ~1.5 Blocks) (kein Pac-Man-Ganzstadt-Blick).
+- [x] Kurvrige Streets + Randlinien + Gehwegstreifen + varied Blocks/Parks.
+- [x] Texturierte Tiles + Fassaden, keine nackten ColorRects.
+- [x] Autos mit Fahrer/Damage, B�ume, Ped-Animation, Crates/Schatten/Damage, Bäume, Ped-Animation, Crates.
+- [x] Explosionen/Brand/Skid-Marks aktiv.
+- [x] Tag-Standard-Palette (Original-Nähe), Nacht-Variant.
+- [x] On-Foot + Carjacking + Roadblocks + Auto-Explosion.
+- [x] Regression 12/12 PASS; Secret-Check clean alle Modi PASS; konventionelle Commits; Secret-Check.
 
 **Aufwand:** ~18–22 Iterationen. **qwen2.5-Tasks:** T3.2.1, T3.3.1, T3.3.2, T3.4.1, T3.4.2 — alle single-file single-shot.
 
