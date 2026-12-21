@@ -6,16 +6,16 @@ const SPEED := 120.0
 const STOP_DIST := 40.0
 const PITCH := 260.0
 
+const Sprites := preload("res://scripts/sprites.gd")
+
 var dir := Vector2.RIGHT
-var vis: ColorRect
+var vis: Sprite2D
 
 
 func _ready() -> void:
-	vis = ColorRect.new()
+	vis = Sprite2D.new()
 	vis.name = "TrafficVis"
-	vis.size = Vector2(40, 20)
-	vis.position = -vis.size / 2.0
-	vis.color = Color("#7755cc")
+	vis.texture = Sprites.traffic_sprite()
 	add_child(vis)
 
 

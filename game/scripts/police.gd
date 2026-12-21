@@ -6,32 +6,41 @@ const SPEED := 260.0
 const CHASE_RANGE := 1200.0
 const SHOOT_RANGE := 500.0
 
+const Sprites := preload("res://scripts/sprites.gd")
+const Sounds := preload("res://scripts/sounds.gd")
+
 var target: Node2D
 var wanted := 0
 var hp := 50.0
 var shoot_cd := 0.0
-var vis: ColorRect
-var siren: ColorRect
+var vis: Sprite2D
+var siren: Sprite2D
 
 
 func _ready() -> void:
-	vis = ColorRect.new()
+	vis = Sprite2D.new()
 	vis.name = "PoliceVis"
-	vis.size = Vector2(44, 22)
-	vis.position = -vis.size / 2.0
-	vis.color = Color("#2244cc")
+	vis.texture = Sprites.police_sprite()
 	add_child(vis)
-	siren = ColorRect.new()
+	siren = Sprite2D.new()
 	siren.name = "Siren"
-	siren.size = Vector2(12, 8)
-	siren.position = Vector2(-6, -4)
-	siren.color = Color("#ff2244")
+	siren.texture = Sprites.police_siren_sprite()
 	vis.add_child(siren)
+	# Siren-Loop wenn wanted >= 1 (T2.4.2).
+	if wanted >= 1:
+		var siren_audio := AudioStreamPlayer2D.new()
+		siren_audio.name = "SirenAudio"
+		siren_audio.stream = Sounds.siren_loop()
+		siren_audio.volume_db = -10.0
+		siren_audio.finished.connect(func() -> void: siren_audio.playing = true)
+		add_child(siren_audio)
+		siren_audio.playing = true
 
 
 func _physics_process(delta: float) -> void:
 	shoot_cd -= delta
-	siren.color = Color("#ff2244") if fmod(Time.get_ticks_msec(), 600.0) < 300.0 else Color("#2244ff")
+	# Sirene blinkt (visible-Toggle, ersetzt den alten Color-Wechsel).
+	siren.visible = fmod(Time.get_ticks_msec(), 600.0) < 300.0
 
 	if target == null:
 		velocity = Vector2.ZERO
@@ -58,10 +67,9 @@ func _shoot(dir: Vector2) -> void:
 	var b := Node2D.new()
 	b.name = "Bullet"
 	b.position = position + dir * 20.0
-	var vb := ColorRect.new()
-	vb.size = Vector2(6, 6)
-	vb.position = Vector2(-3, -3)
-	vb.color = Color("#ffffaa")
+	var vb := Sprite2D.new()
+	vb.texture = Sprites.bullet_sprite()
+	vb.modulate = Color(1.0, 0.9, 0.6)  # feindlicher Ton (ART.md)
 	b.add_child(vb)
 	b.set_meta("dir", dir)
 	b.set_meta("t", 0.0)

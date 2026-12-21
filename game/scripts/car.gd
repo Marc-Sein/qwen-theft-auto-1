@@ -9,6 +9,9 @@ const ACCEL := 120.0            # Basis-Beschleunigung bei Top-Speed.
 const ACCEL_TOP := 480.0        # Beschleunigung im Stand (starker Launch).
 const MAX_SPEED := 500.0
 const MAX_REVERSE := 200.0      # Ruewaertslimit.
+
+const Sprites := preload("res://scripts/sprites.gd")
+const Sounds := preload("res://scripts/sounds.gd")
 const FRICTION := 20.0
 const STEER_HIGH := 2.6         # Lenkrate bei niedriger Speed (wendig).
 const STEER_LOW := 1.3          # Lenkrate bei Top-Speed (entschaerft).
@@ -22,16 +25,33 @@ var speed := 0.0
 var heading := 0.0
 var _drifting := false
 
-var car_vis: ColorRect
+var car_vis: Sprite2D
+var _engine: AudioStreamPlayer2D
 
 
 func _ready() -> void:
-	car_vis = ColorRect.new()
+	car_vis = Sprite2D.new()
 	car_vis.name = "CarVisual"
-	car_vis.size = Vector2(48, 24)
-	car_vis.position = -car_vis.size / 2.0
-	car_vis.color = Color("#cc4444")
+	car_vis.texture = Sprites.car_sprite()
 	add_child(car_vis)
+	# Motor-Ton: Pitch ∝ Speed (T2.4.2).
+	_engine = AudioStreamPlayer2D.new()
+	_engine.name = "Engine"
+	_engine.stream = Sounds.engine_loop()
+	# Keine Distanz-Dämpfung (Pixels sind riesige "Meter" für die
+	# Default-Attenuation) — Peg muss im Raum ankommen.
+	_engine.max_distance = 0.0
+	_engine.attenuation = 0.0
+	_engine.volume_db = -8.0
+	# Loop ist auf dieser Engine-Version unzuverlaessig → Restart bei Ende
+	# garantiert Kontinuität.
+	_engine.finished.connect(_engine_restart)
+	add_child(_engine)
+	_engine.playing = true
+
+
+func _engine_restart() -> void:
+	_engine.playing = true
 
 
 func _physics_process(delta: float) -> void:
@@ -73,4 +93,6 @@ func _physics_process(delta: float) -> void:
 	velocity = forward * speed + lat
 
 	car_vis.rotation = heading
+	_engine.pitch_scale = 0.8 + minf(abs(speed) / MAX_SPEED, 1.0) * 1.4
+	_engine.volume_db = -8.0 + minf(abs(speed) / MAX_SPEED, 1.0) * 8.0
 	move_and_slide()

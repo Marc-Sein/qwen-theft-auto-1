@@ -5,17 +5,17 @@ const SPEED := 40.0
 const PITCH := 260.0
 const BOUND := 1000.0
 
+const Sprites := preload("res://scripts/sprites.gd")
+
 var dir := Vector2.RIGHT
 var _t := 0.0
-var vis: ColorRect
+var vis: Sprite2D
 
 
 func _ready() -> void:
-	vis = ColorRect.new()
+	vis = Sprite2D.new()
 	vis.name = "PedVis"
-	vis.size = Vector2(8, 8)
-	vis.position = Vector2(-4, -4)
-	vis.color = Color("#ddcc55")
+	vis.texture = Sprites.ped_sprite()
 	add_child(vis)
 	_pick_dir()
 

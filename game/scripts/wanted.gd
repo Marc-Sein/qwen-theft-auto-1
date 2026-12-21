@@ -107,6 +107,7 @@ func bust() -> void:
 	_wanted_decay_t = 0.0
 	game.shake = 0.5
 	game.hud.do_flash(0.35)
+	game.combat_mod.play_hit(game.player.position)
 	despawn()
 	if game._in_car:
 		game._in_car = false

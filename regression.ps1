@@ -15,7 +15,9 @@ $modes = @(
     @{ Name = "TRAFFICTEST"; Env = "QTA_TRAFFICTEST"; Limit = 500; Pass = "TRAFFICTEST:"; Headless = $true },
     @{ Name = "WANTEDTEST";  Env = "QTA_WANTEDTEST";  Limit = 600; Pass = "WANTEDTEST:";  Headless = $true },
     @{ Name = "SHOOTTEST";   Env = "QTA_SHOOTTEST";   Limit = 600; Pass = "SHOOTTEST:";   Headless = $true },
-    @{ Name = "SCORTEST";    Env = "QTA_SCORTEST";    Limit = 400; Pass = "SCORTEST:";    Headless = $true }
+    @{ Name = "SCORTEST";    Env = "QTA_SCORTEST";    Limit = 400; Pass = "SCORTEST:";    Headless = $true },
+    @{ Name = "SPRITEST";    Env = "QTA_SPRITEST";    Limit = 200; Pass = "SPRITEST:";    Headless = $true },
+    @{ Name = "SOUNDTEST";   Env = "QTA_SOUNDTEST";   Limit = 200; Pass = "SOUNDTEST:";   Headless = $true }
 )
 if ($WithShot) {
     $modes += @{ Name = "DEBUG_SHOT"; Env = "QTA_DEBUG_SHOT"; Limit = 600; Pass = "DEBUG_SHOT:"; Headless = $false }
@@ -31,7 +33,8 @@ foreach ($m in $modes) {
     $exit = $LASTEXITCODE
     $ok = ($out -match [regex]::Escape($m.Pass)) -and ($out -notmatch "result=FAIL") -and ($exit -eq 0)
     if ($ok) { $pass++ } else { $fail++ }
-    $tail = ($out -split "`n" | Where-Object { $_ -match $m.Pass -or $_ -match "result=|ERROR" }) -join " | "
+    $tail = ($out -split "`n" | Where-Object { $_ -match $m.Pass -or $_ -match "result=|SCRIPT ERROR" } |
+        Select-Object -First 3) -join " | "
     Write-Host ("{0,-12} {1}  exit={2}  {3}" -f $m.Name, $(if ($ok) {"PASS"} else {"FAIL"}), $exit, $tail.Trim())
 }
 Write-Host ("RESULT: {0}/{1} PASS" -f $pass, $modes.Count)

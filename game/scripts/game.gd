@@ -1,6 +1,8 @@
 extends Node2D
 
 const Config := preload("res://scripts/config.gd")
+const Sprites := preload("res://scripts/sprites.gd")
+const Sounds := preload("res://scripts/sounds.gd")
 
 ## Phase 2.2 — Orchestration: _ready, Input-Routing, Test-Modi-Dispatch.
 ## Fach-Module: hud.gd / wanted.gd / combat.gd. Tunables: config.gd.
@@ -55,6 +57,7 @@ func _ready() -> void:
 	_create_car()
 	_spawn_traffic_and_peds()
 	_build_modules()
+	city.focus = camera
 	combat_mod.build_pickups()
 	combat_mod.spawn_objective()
 	minimap.player = player
@@ -101,8 +104,85 @@ func _ready() -> void:
 		player.position = car.position
 		player.visible = false
 		active_object = car
+	elif OS.get_environment("QTA_SPRITEST") == "1":
+		_test_mode = "sprite"
+		_sprite_test()
+	elif OS.get_environment("QTA_SOUNDTEST") == "1":
+		_test_mode = "sound"
+		_sound_test()
 	elif OS.get_environment("QTA_DEBUG_SHOT") == "1":
 		get_tree().create_timer(1.5).timeout.connect(_auto_screenshot_and_quit)
+		get_tree().create_timer(0.8).timeout.connect(_audio_cue)
+
+
+## Guaranteed Cue + Diagnostik im Fenster-Test-Mode (Sound-Peg-Verify).
+## Motor-Idling 4 s kontinuierlich (nicht-positional) — für den Menschen
+## als Motorgeräusch identifizierbar; Diagnostik-Prints im Log.
+func _audio_cue() -> void:
+	var p := AudioStreamPlayer.new()  # nicht-positional: pegt garantiert.
+	p.stream = Sounds.engine_idle()   # 4 s kontinuierlich, kein Loop-Risiko.
+	p.volume_db = -8.0
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	get_tree().create_timer(4.0).timeout.connect(p.stop)
+	print(
+		"AUDIO_CUE: engine idle 4s | engine_playing=", car._engine.playing,
+		" engine_bytes=", car._engine.stream.data.size(),
+		" bus_db=", AudioServer.get_bus_volume_db(0),
+		" devices=", AudioServer.get_output_device_list()
+	)
+
+
+## SPRITEST-Modus: jede Sprite-Funktion liefert nicht-leere Textur
+## mit erwarteter Größe.
+func _sprite_test() -> void:
+	var checks := [
+		["player", Sprites.player_sprite(), 24, 24],
+		["car", Sprites.car_sprite(), 48, 24],
+		["traffic", Sprites.traffic_sprite(), 40, 20],
+		["police", Sprites.police_sprite(), 44, 22],
+		["siren", Sprites.police_siren_sprite(), 12, 8],
+		["ped", Sprites.ped_sprite(), 8, 8],
+		["building0", Sprites.building_sprite(0), 200, 200],
+		["building1", Sprites.building_sprite(1), 200, 200],
+		["building2", Sprites.building_sprite(2), 200, 200],
+		["pickup_health", Sprites.pickup_sprite("health"), 14, 14],
+		["pickup_weapon", Sprites.pickup_sprite("weapon"), 14, 14],
+		["bullet", Sprites.bullet_sprite(), 6, 6],
+		["objective", Sprites.objective_sprite(), 28, 28],
+		["lamp", Sprites.lamp_glow_sprite(), 64, 64],
+	]
+	var ok := true
+	for c in checks:
+		var tex: ImageTexture = c[1]
+		var valid := tex != null and tex.get_width() == int(c[2]) and tex.get_height() == int(c[3])
+		if not valid:
+			ok = false
+		print("SPRITE[", c[0], "] ok=", valid)
+	var result := "PASS" if ok else "FAIL"
+	print("SPRITEST: result=", result)
+	get_tree().quit()
+
+
+## SOUNDTEST-Modus: jeder Generator liefert nicht-leeren Stream.
+func _sound_test() -> void:
+	var checks := [
+		["engine", Sounds.engine_loop()],
+		["shot", Sounds.shot_sound()],
+		["siren", Sounds.siren_loop()],
+		["hit", Sounds.hit_sound()],
+	]
+	var ok := true
+	for c in checks:
+		var wav: AudioStreamWAV = c[1]
+		var valid := wav != null and wav.data.size() > 0 and wav.mix_rate > 0
+		if not valid:
+			ok = false
+		print("SOUND[", c[0], "] bytes=", wav.data.size() if wav else 0, " ok=", valid)
+	var result := "PASS" if ok else "FAIL"
+	print("SOUNDTEST: result=", result)
+	get_tree().quit()
 
 
 func _build_city() -> void:
@@ -131,12 +211,16 @@ func _build_player() -> void:
 	rect.size = Config.PLAYER_SIZE
 	shape.shape = rect
 	player.add_child(shape)
-	var vis := ColorRect.new()
-	vis.size = Config.PLAYER_SIZE
-	vis.position = -Config.PLAYER_SIZE / 2.0
-	vis.color = Config.PLAYER_COLOR
+	var vis := Sprite2D.new()
+	vis.texture = Sprites.player_sprite()
 	player.add_child(vis)
 	add_child(player)
+
+	# Nacht-Stimmung: globaler Tint (ART.md).
+	var night := CanvasModulate.new()
+	night.name = "NightModulate"
+	night.color = Color("#9aa4c0")
+	add_child(night)
 
 
 func _build_camera() -> void:
@@ -183,6 +267,8 @@ func _process(delta: float) -> void:
 	hud.tick(delta)
 	wanted_mod.tick(delta)
 	combat_mod.tick(delta)
+	if city != null and city.has_method("update_lights"):
+		city.update_lights()
 
 
 func _update_camera(delta: float) -> void:

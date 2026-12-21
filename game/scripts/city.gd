@@ -1,18 +1,26 @@
 extends Node2D
-## Phase 3 — Prozedurale Stadt: Straßen-Grid, Gehsteige, Gebäude mit Kollision.
-## Straßenmitten bei k*PITCH; Blöcke dazwischen; Spawn-Kreuzung (0,0) ist Straße.
+## Phase 3 — Prozedurale Stadt. Phase 2.3: Sprite-Visuals, Licht-Pool,
+## Straßen-Details (markings.gd).
 
 const BLOCKS := 8            # Blöcke pro Achse
 const PITCH := 260.0
 const ROAD_W := 60.0
 const BUILDING_SIZE := 200.0
-const ROAD_COLOR := Color("#202020")
-const SIDEWALK_COLOR := Color("#4a4a4a")
-const BUILDING_COLOR := Color("#3a414d")
+const ROAD_COLOR := Color("#1a2030")   # Nacht-Asphalt (ART.md)
+const SIDEWALK_COLOR := Color("#2a3040")
+const LAMP_POOL := 3         # Max aktive PointLight2D (FPS-Gate >=55)
+const LAMP_RANGE := 300.0
+
+const Sprites := preload("res://scripts/sprites.gd")
+
+var focus: Node2D            # Kamera-Fokus (setzt game.gd)
+var _lamps: Array = []
+var _lamp_spots: Array = []
 
 
 func _ready() -> void:
 	_build()
+	_build_lights()
 
 
 func _build() -> void:
@@ -41,9 +49,48 @@ func _build() -> void:
 			shape.shape = rect
 			building.add_child(shape)
 
-			var vis := ColorRect.new()
-			vis.color = BUILDING_COLOR
-			vis.size = Vector2(BUILDING_SIZE, BUILDING_SIZE)
-			vis.position = -vis.size / 2.0
+			var vis := Sprite2D.new()
+			vis.texture = Sprites.building_sprite((k + j + 100) % 3)
+			# Licht-Pass sparen: Gebäude werden nicht beleuchtet
+			# (FPS-Gate), nur Straße + Entities tragen Licht.
+			vis.light_mask = 0
 			building.add_child(vis)
 			add_child(building)
+
+	var markings := Node2D.new()
+	markings.name = "Markings"
+	markings.set_script(load("res://scripts/markings.gd"))
+	markings.light_mask = 0
+	add_child(markings)
+
+
+func _build_lights() -> void:
+	for k in range(-BLOCKS / 2, BLOCKS / 2 + 1):
+		for j in range(-BLOCKS / 2, BLOCKS / 2 + 1):
+			_lamp_spots.append(Vector2(k * PITCH, j * PITCH))
+	var tex := Sprites.lamp_glow_sprite()
+	for i in range(LAMP_POOL):
+		var l := PointLight2D.new()
+		l.texture = tex
+		l.texture_scale = 1.2
+		l.energy = 0.7
+		l.enabled = false
+		add_child(l)
+		_lamps.append(l)
+
+
+## Light-Pool: die LAMP_POOL nächstgelegenen Laternen aktivieren
+## (Distanz-Culling, FPS-Gate).
+func update_lights() -> void:
+	if focus == null:
+		return
+	var cam := focus.position
+	var order := _lamp_spots.duplicate()
+	order.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return cam.distance_squared_to(a) < cam.distance_squared_to(b))
+	for i in range(_lamps.size()):
+		if i < order.size():
+			_lamps[i].enabled = cam.distance_to(order[i]) < LAMP_RANGE
+			_lamps[i].position = order[i]
+		else:
+			_lamps[i].enabled = false

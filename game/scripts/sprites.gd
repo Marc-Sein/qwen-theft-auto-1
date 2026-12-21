@@ -1,0 +1,136 @@
+extends RefCounted
+## Phase 2.3 — Prozedurale Sprites (ART.md-Palette). Rein funktional:
+## statische Funktionen, liefern ImageTexture. Keine Scene-Abhaengigkeit.
+## Fix-Runde 1 nach qwen2.5-Draft: Color8 statt Color(0x..), Outline
+## zuletzt gezeichnet, deterministische lit-Fenster, korrekte Glow-Alpha.
+
+
+static func _c(hex: int) -> Color:
+	return Color8((hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff)
+
+
+static func _rect(img: Image, x0: int, y0: int, w: int, h: int, color: Color) -> void:
+	for y in range(y0, y0 + h):
+		for x in range(x0, x0 + w):
+			img.set_pixel(x, y, color)
+
+
+static func _outline(img: Image, x0: int, y0: int, w: int, h: int, color: Color) -> void:
+	for y in range(y0, y0 + h):
+		img.set_pixel(x0, y, color)
+		img.set_pixel(x0 + w - 1, y, color)
+	for x in range(x0, x0 + w):
+		img.set_pixel(x, y0, color)
+		img.set_pixel(x, y0 + h - 1, color)
+
+
+static func player_sprite() -> ImageTexture:
+	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	_rect(img, 0, 0, 24, 24, _c(0x44aa88))
+	_outline(img, 0, 0, 24, 24, _c(0x0d1a16))
+	return ImageTexture.create_from_image(img)
+
+
+static func car_sprite() -> ImageTexture:
+	var img := Image.create(48, 24, false, Image.FORMAT_RGBA8)
+	_rect(img, 0, 0, 48, 24, _c(0xcc4444))
+	# Windschutzscheibe (vorderer Drittel) + Dachlinie, Outline zuletzt.
+	_rect(img, 30, 4, 12, 16, _c(0x7a1f1f))
+	_rect(img, 8, 6, 20, 12, _c(0xb03838))
+	_outline(img, 0, 0, 48, 24, _c(0x200a0a))
+	return ImageTexture.create_from_image(img)
+
+
+static func traffic_sprite() -> ImageTexture:
+	var img := Image.create(40, 20, false, Image.FORMAT_RGBA8)
+	_rect(img, 1, 1, 38, 18, _c(0x7755cc))
+	_rect(img, 24, 4, 10, 12, _c(0x3a2a66))
+	_outline(img, 0, 0, 40, 20, _c(0x1a1030))
+	return ImageTexture.create_from_image(img)
+
+
+static func police_sprite() -> ImageTexture:
+	var img := Image.create(44, 22, false, Image.FORMAT_RGBA8)
+	_rect(img, 1, 1, 42, 20, _c(0x2244cc))
+	# Weisser Streifen quer + Windschutz, Outline zuletzt.
+	_rect(img, 1, 8, 42, 5, _c(0xdde4ff))
+	_rect(img, 28, 4, 10, 14, _c(0x16255c))
+	_outline(img, 0, 0, 44, 22, _c(0x0a1030))
+	return ImageTexture.create_from_image(img)
+
+
+static func police_siren_sprite() -> ImageTexture:
+	var img := Image.create(12, 8, false, Image.FORMAT_RGBA8)
+	_rect(img, 0, 0, 6, 8, _c(0xff2244))
+	_rect(img, 6, 0, 6, 8, _c(0x2244ff))
+	return ImageTexture.create_from_image(img)
+
+
+static func ped_sprite() -> ImageTexture:
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	_rect(img, 0, 0, 8, 8, _c(0xddcc55))
+	_outline(img, 0, 0, 8, 8, _c(0x2a2410))
+	return ImageTexture.create_from_image(img)
+
+
+static func building_sprite(variant: int) -> ImageTexture:
+	var img := Image.create(200, 200, false, Image.FORMAT_RGBA8)
+	var base: Color = [_c(0x232c3d), _c(0x263042), _c(0x1f2736)][variant % 3]
+	_rect(img, 0, 0, 200, 200, base)
+	# Fenster-Raster 5x5; lit-Fenster deterministisch <= 20%.
+	for y in range(5):
+		for x in range(5):
+			var lit := (x * 3 + y * 7 + variant * 2) % 5 == 0
+			var wc: Color = _c(0xffd23f) if lit else _c(0x141a26)
+			_rect(img, 14 + x * 36, 14 + y * 34, 12, 16, wc)
+	# Dachkante oben.
+	_rect(img, 0, 0, 200, 3, _c(0x313d52))
+	_outline(img, 0, 0, 200, 200, _c(0x10141c))
+	return ImageTexture.create_from_image(img)
+
+
+static func pickup_sprite(kind: String) -> ImageTexture:
+	var img := Image.create(14, 14, false, Image.FORMAT_RGBA8)
+	if kind == "health":
+		_rect(img, 0, 0, 14, 14, _c(0x44cc66))
+		_rect(img, 5, 2, 4, 10, _c(0x0d2416))  # Kreuz vertikal.
+		_rect(img, 2, 5, 10, 4, _c(0x0d2416))  # Kreuz horizontal.
+		_outline(img, 0, 0, 14, 14, _c(0x0d2416))
+	else:
+		_rect(img, 0, 0, 14, 14, _c(0xffd23f))
+		_rect(img, 3, 4, 8, 2, _c(0x3a2c00))
+		_rect(img, 3, 8, 8, 2, _c(0x3a2c00))
+		_outline(img, 0, 0, 14, 14, _c(0x3a2c00))
+	return ImageTexture.create_from_image(img)
+
+
+static func bullet_sprite() -> ImageTexture:
+	var img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	_rect(img, 0, 0, 6, 6, _c(0xaaffaa))
+	_rect(img, 1, 1, 4, 4, _c(0x55cc77))
+	_outline(img, 0, 0, 6, 6, _c(0x16321c))
+	return ImageTexture.create_from_image(img)
+
+
+static func objective_sprite() -> ImageTexture:
+	# Raute (Ziel-Marker), gelb, dunkle Outline — 28x28.
+	var img := Image.create(28, 28, false, Image.FORMAT_RGBA8)
+	for y in range(28):
+		for x in range(28):
+			var d := absi(x - 14) + absi(y - 14)
+			if d <= 11:
+				img.set_pixel(x, y, _c(0xffdd44))
+			elif d <= 12:
+				img.set_pixel(x, y, _c(0x8a6a10))
+	return ImageTexture.create_from_image(img)
+
+
+static func lamp_glow_sprite() -> ImageTexture:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	var center := Vector2(32, 32)
+	for y in range(64):
+		for x in range(64):
+			var dist := (center - Vector2(x, y)).length()
+			var alpha := clampf(1.0 - dist / 32.0, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1.0, 0.70, 0.28, alpha * alpha))
+	return ImageTexture.create_from_image(img)
